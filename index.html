@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nutrition Table</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --surface2: #1a1a24;
+      --border: rgba(255,255,255,0.07);
+      --border-bright: rgba(255,255,255,0.14);
+      --text: #e8e8f0;
+      --muted: #5a5a72;
+      --accent: #7c6af7;
+      --accent-dim: rgba(124,106,247,0.15);
+      --green: #3dd68c;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 3rem 1.5rem 4rem;
+      background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(124,106,247,0.12) 0%, transparent 60%);
+    }
+
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    header {
+      margin-bottom: 2.5rem;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      border-bottom: 0.5px solid var(--border-bright);
+      padding-bottom: 1.5rem;
+    }
+
+    .title-block h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(28px, 5vw, 48px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .title-block p {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 8px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--surface);
+      border: 0.5px solid var(--border-bright);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .seg button {
+      background: transparent;
+      border: none;
+      padding: 8px 18px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all 0.15s;
+    }
+
+    .seg button + button { border-left: 0.5px solid var(--border); }
+    .seg button.active { background: var(--accent-dim); color: var(--accent); }
+    .seg button:hover:not(.active) { color: var(--text); background: rgba(255,255,255,0.04); }
+
+    .card {
+      background: var(--surface);
+      border: 0.5px solid var(--border-bright);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .tab-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-bright) transparent;
+    }
+
+    .tab-wrap::-webkit-scrollbar { height: 4px; }
+    .tab-wrap::-webkit-scrollbar-track { background: transparent; }
+    .tab-wrap::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+    table { border-collapse: collapse; width: 100%; font-size: 12px; }
+
+    th {
+      background: var(--surface2);
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-weight: 500;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 10px 12px;
+      text-align: right;
+      border-bottom: 0.5px solid var(--border-bright);
+      white-space: nowrap;
+    }
+
+    th.food-col { text-align: left; min-width: 155px; }
+    th.milestone { color: rgba(124,106,247,0.7); }
+
+    td {
+      padding: 9px 12px;
+      text-align: right;
+      border-bottom: 0.5px solid var(--border);
+      color: #6a6a88;
+      white-space: nowrap;
+      font-size: 12px;
+    }
+
+    td.food-col {
+      text-align: left;
+      font-weight: 500;
+      color: var(--text);
+      background: var(--surface);
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      border-right: 0.5px solid var(--border-bright);
+    }
+
+    td.milestone-col { background: rgba(124,106,247,0.04); }
+    td.cal-val { color: #a78bfa; }
+    td.pro-val { color: var(--green); }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.025); }
+    tr:hover td.food-col { background: var(--surface2); }
+    tr:hover td.milestone-col { background: rgba(124,106,247,0.07); }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 1.25rem;
+    }
+
+    .note { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; }
+
+    .legend { display: flex; gap: 16px; font-size: 11px; }
+    .legend span { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+    .dot { width: 8px; height: 8px; border-radius: 2px; }
+
+    @media (max-width: 600px) {
+      body { padding: 1.5rem 1rem 3rem; }
+      th, td { padding: 7px 8px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-block">
+        <h1>Nutrition Table</h1>
+        <p>Fruits &amp; Vegetables · 10g – 150g · 5g steps</p>
+      </div>
+      <div class="seg" id="seg">
+        <button class="active" onclick="setMode('cal')">Calories</button>
+        <button onclick="setMode('pro')">Protein</button>
+        <button onclick="setMode('both')">Both</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="tab-wrap">
+        <table>
+          <thead id="thead"></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="footer">
+      <p class="note">Values approximate · scaled from 100g USDA averages</p>
+      <div class="legend" id="legend"></div>
+    </div>
+  </div>
+
+  <script>
+    const raspberrySVG = `<svg width="15" height="15" viewBox="0 0 30 30" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;">
+      <circle cx="9" cy="6" r="4.2" fill="#c0392b" stroke="#922b21" stroke-width="0.5"/>
+      <circle cx="15" cy="5" r="4.2" fill="#c0392b" stroke="#922b21" stroke-width="0.5"/>
+      <circle cx="21" cy="6" r="4.2" fill="#c0392b" stroke="#922b21" stroke-width="0.5"/>
+      <circle cx="6" cy="11" r="4.2" fill="#c0392b" stroke="#922b21" stroke-width="0.5"/>
+      <circle cx="12" cy="10" r="4.2" fill="#c0392b" stroke="#922b21" stroke-width="0.5"/>
+      <circle cx="18" cy="10" r="4.2" fill="#c0392b" stroke="#922b21" stroke-width="0.5"/>
+      <circle cx="24" cy="11" r="4.2" fill="#c0392b" stroke="#922b21" stroke-width="0.5"/>
+      <circle cx="8" cy="16" r="4.2" fill="#c0392b" stroke="#922b21" stroke-width="0.5"/>
+      <circle cx="15" cy="15" r="4.2" fill="#c0392b" stroke="#922b21" stroke-width="0.5"/>
+      <circle cx="22" cy="16" r="4.2" fill="#c0392b" stroke="#922b21" stroke-width="0.5"/>
+      <circle cx="12" cy="21" r="4.2" fill="#c0392b" stroke="#922b21" stroke-width="0.5"/>
+      <circle cx="18" cy="21" r="4.2" fill="#c0392b" stroke="#922b21" stroke-width="0.5"/>
+      <circle cx="15" cy="25.5" r="4" fill="#c0392b" stroke="#922b21" stroke-width="0.5"/>
+      <circle cx="9" cy="6" r="1.2" fill="#e74c3c" opacity="0.6"/>
+      <circle cx="15" cy="5" r="1.2" fill="#e74c3c" opacity="0.6"/>
+      <circle cx="21" cy="6" r="1.2" fill="#e74c3c" opacity="0.6"/>
+      <circle cx="6" cy="11" r="1.2" fill="#e74c3c" opacity="0.6"/>
+      <circle cx="12" cy="10" r="1.2" fill="#e74c3c" opacity="0.6"/>
+      <circle cx="18" cy="10" r="1.2" fill="#e74c3c" opacity="0.6"/>
+      <circle cx="24" cy="11" r="1.2" fill="#e74c3c" opacity="0.6"/>
+      <circle cx="8" cy="16" r="1.2" fill="#e74c3c" opacity="0.6"/>
+      <circle cx="15" cy="15" r="1.2" fill="#e74c3c" opacity="0.6"/>
+      <circle cx="22" cy="16" r="1.2" fill="#e74c3c" opacity="0.6"/>
+      <circle cx="12" cy="21" r="1.2" fill="#e74c3c" opacity="0.6"/>
+      <circle cx="18" cy="21" r="1.2" fill="#e74c3c" opacity="0.6"/>
+      <circle cx="15" cy="25.5" r="1.2" fill="#e74c3c" opacity="0.6"/>
+    </svg>`;
+
+    const foods = [
+      { icon: `<span style="font-size:14px;margin-right:5px;">🍓</span>`, name: "Strawberries", cal: 32,  pro: 0.7 },
+      { icon: `<span style="font-size:14px;margin-right:5px;">🫐</span>`, name: "Blueberries",  cal: 57,  pro: 0.7 },
+      { icon: raspberrySVG,                                               name: "Raspberries",  cal: 52,  pro: 1.2 },
+      { icon: `<span style="font-size:14px;margin-right:5px;">🍇</span>`, name: "Red grapes",   cal: 69,  pro: 0.6 },
+      { icon: `<span style="font-size:14px;margin-right:5px;">🍉</span>`, name: "Watermelon",   cal: 30,  pro: 0.6 },
+      { icon: `<span style="font-size:14px;margin-right:5px;">🍈</span>`, name: "Cantaloupe",   cal: 34,  pro: 0.8 },
+      { icon: `<span style="font-size:14px;margin-right:5px;">🥝</span>`, name: "Kiwi",         cal: 61,  pro: 1.1 },
+      { icon: `<span style="font-size:14px;margin-right:5px;">🍌</span>`, name: "Banana",       cal: 89,  pro: 1.1 },
+      { icon: `<span style="font-size:14px;margin-right:5px;">🥕</span>`, name: "Carrots",      cal: 41,  pro: 0.9 },
+      { icon: `<span style="font-size:14px;margin-right:5px;">🥦</span>`, name: "Broccoli",     cal: 34,  pro: 2.8 },
+    ];
+
+    const grams = [];
+    for (let g = 10; g <= 150; g += 5) grams.push(g);
+    const milestones = new Set([50, 100, 150]);
+
+    let mode = "cal";
+
+    function setMode(m) {
+      mode = m;
+      document.querySelectorAll('.seg button').forEach((b, i) => {
+        b.classList.toggle('active', ['cal', 'pro', 'both'][i] === m);
+      });
+      renderLegend();
+      render();
+    }
+
+    function fmtCal(val, g) { return Math.round((val / 100) * g); }
+    function fmtPro(val, g) { return ((val / 100) * g).toFixed(1) + 'g'; }
+
+    function renderLegend() {
+      const el = document.getElementById('legend');
+      if (mode === 'cal') {
+        el.innerHTML = `<span><span class="dot" style="background:#a78bfa;"></span>kcal</span>`;
+      } else if (mode === 'pro') {
+        el.innerHTML = `<span><span class="dot" style="background:#3dd68c;"></span>protein (g)</span>`;
+      } else {
+        el.innerHTML = `<span><span class="dot" style="background:#a78bfa;"></span>kcal</span><span><span class="dot" style="background:#3dd68c;"></span>protein (g)</span>`;
+      }
+    }
+
+    function render() {
+      const thead = document.getElementById('thead');
+      const tbody  = document.getElementById('tbody');
+
+      let headerCols = '';
+      if (mode === 'both') {
+        grams.forEach(g => {
+          const ms = milestones.has(g) ? ' milestone' : '';
+          headerCols += `<th colspan="2" class="${ms}" style="text-align:center;border-left:0.5px solid rgba(255,255,255,0.07);">${g}g</th>`;
+        });
+      } else {
+        grams.forEach(g => {
+          const ms = milestones.has(g) ? ' milestone' : '';
+          headerCols += `<th class="${ms}">${g}g</th>`;
+        });
+      }
+
+      let subHeader = '';
+      if (mode === 'both') {
+        grams.forEach(() => {
+          subHeader += `<th style="border-left:0.5px solid rgba(255,255,255,0.07);color:#a78bfa;">kcal</th><th style="color:#3dd68c;">pro</th>`;
+        });
+      }
+
+      thead.innerHTML = `
+        <tr>
+          <th class="food-col" rowspan="${mode === 'both' ? 2 : 1}">Food</th>
+          ${headerCols}
+        </tr>
+        ${mode === 'both' ? `<tr>${subHeader}</tr>` : ''}
+      `;
+
+      let rows = '';
+      foods.forEach(f => {
+        let cells = '';
+        if (mode === 'cal') {
+          grams.forEach(g => {
+            const ms = milestones.has(g) ? ' milestone-col' : '';
+            cells += `<td class="cal-val${ms}">${fmtCal(f.cal, g)}</td>`;
+          });
+        } else if (mode === 'pro') {
+          grams.forEach(g => {
+            const ms = milestones.has(g) ? ' milestone-col' : '';
+            cells += `<td class="pro-val${ms}">${fmtPro(f.pro, g)}</td>`;
+          });
+        } else {
+          grams.forEach(g => {
+            const ms = milestones.has(g) ? ' milestone-col' : '';
+            cells += `<td class="cal-val${ms}" style="border-left:0.5px solid rgba(255,255,255,0.07);">${fmtCal(f.cal, g)}</td><td class="pro-val${ms}">${fmtPro(f.pro, g)}</td>`;
+          });
+        }
+        rows += `<tr><td class="food-col">${f.icon}${f.name}</td>${cells}</tr>`;
+      });
+      tbody.innerHTML = rows;
+    }
+
+    renderLegend();
+    render();
+  </script>
+</body>
+</html>
