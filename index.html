@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nutrition Table</title>
+  <title>Fruits &amp; Vegetables Nutrition</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet">
   <style>
@@ -14,10 +14,68 @@
       --border: rgba(255,255,255,0.07);
       --border-bright: rgba(255,255,255,0.14);
       --text: #e8e8f0;
-      --muted: #5a5a72;
-      --accent: #7c6af7;
+      --muted: #a3a3bb;
+      --accent: #b39cff;
       --accent-dim: rgba(124,106,247,0.15);
       --green: #3dd68c;
+      --cal: #b398ff;
+      color-scheme: dark;
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f7f7fc;
+      --surface: #fff;
+      --surface2: #eeedf8;
+      --text: #212139;
+      --muted: #595972;
+      --accent: #5636ba;
+      --accent-dim: #e6defe;
+      --border: #dedeea;
+      --border-bright: #cbc9de;
+    }
+
+    :root[data-theme="dusk"] {
+      --bg: #242039;
+      --surface: #302943;
+      --surface2: #423651;
+      --text: #fff5ec;
+      --muted: #d5c7df;
+      --accent: #ffb58e;
+      --accent-dim: #563949;
+    }
+    [data-theme="dusk"] body {
+      background-image: linear-gradient(160deg, #59394e, transparent 60%);
+    }
+    [data-theme="dusk"] tbody {
+      --surface: #fff6eb;
+      --surface2: #f7e4dc;
+      --text: #382743;
+      --border: #e4d5d0;
+      --border-bright: #dac6c1;
+      --accent: #873d56;
+      background: var(--surface);
+    }
+    [data-theme="light"], [data-theme="dusk"] tbody {
+      --cal: #6037af;
+      --green: #076948;
+      --lift: #e3d8fa;
+      --handle: #716684;
+      --hover: #74429a0d;
+    }
+    #themes {
+      display: flex; width: fit-content; margin: 0 0 18px auto;
+    }
+    #themes button {
+      display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 12px;
+    }
+    #themes button::before {
+      content: ""; width: 13px; height: 13px; border-radius: 50%;
+      border: 1px solid currentColor; background: #171626;
+    }
+    #themes [data-mode="light"]::before { background: #fff; }
+    #themes [data-mode="dusk"]::before { background: linear-gradient(135deg,#ffcca3 50%,#422e54 50%); }
+    #themes button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px;
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -34,7 +92,7 @@
     .container { max-width: 1100px; margin: 0 auto; }
 
     header {
-      margin-bottom: 2.5rem;
+      margin-bottom: 1.25rem;
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
@@ -46,25 +104,19 @@
 
     .title-block h1 {
       font-family: 'Syne', sans-serif;
-      font-size: clamp(28px, 5vw, 48px);
+      font-size: min(3.9vw, 36px);
+      white-space: nowrap;
       font-weight: 800;
       letter-spacing: -0.03em;
       line-height: 1;
-      background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+      background: linear-gradient(135deg, var(--text) 30%, var(--accent) 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
     }
 
-    .title-block p {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 8px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-    }
 
-    .seg {
+    .seg, #menu {
       display: inline-flex;
       background: var(--surface);
       border: 0.5px solid var(--border-bright);
@@ -72,7 +124,8 @@
       overflow: hidden;
     }
 
-    .seg button {
+    #menu { overflow: visible; display: block; flex: 1 1 0; max-width: 244px; }
+    .seg button, summary {
       background: transparent;
       border: none;
       padding: 8px 18px;
@@ -82,12 +135,12 @@
       text-transform: uppercase;
       cursor: pointer;
       color: var(--muted);
-      transition: all 0.15s;
+      transition: color 0.15s, background-color 0.15s;
     }
 
     .seg button + button { border-left: 0.5px solid var(--border); }
-    .seg button.active { background: var(--accent-dim); color: var(--accent); }
-    .seg button:hover:not(.active) { color: var(--text); background: rgba(255,255,255,0.04); }
+    details[open] summary, .seg button.active { background: var(--accent-dim); color: var(--accent); }
+    details:not([open]) summary:hover, .seg button:hover:not(.active) { color: var(--text); background: rgba(255,255,255,0.04); }
 
     .card {
       background: var(--surface);
@@ -108,6 +161,8 @@
     .tab-wrap::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
 
     table { border-collapse: collapse; width: 100%; font-size: 12px; }
+    th:not(:last-child), td:not(:last-child) { box-shadow: inset -1px 0 var(--border); }
+    table .food-col { box-shadow: inset -1px 0 var(--border-bright); }
 
     th {
       background: var(--surface2);
@@ -123,8 +178,7 @@
       white-space: nowrap;
     }
 
-    th.food-col { text-align: left; min-width: 155px; }
-    th.milestone { color: rgba(124,106,247,0.7); }
+    th.food-col { position: sticky; left: 0; z-index: 2; text-align: left; min-width: 155px; }
 
     td {
       padding: 9px 12px;
@@ -143,17 +197,14 @@
       position: sticky;
       left: 0;
       z-index: 1;
-      border-right: 0.5px solid var(--border-bright);
     }
 
-    td.milestone-col { background: rgba(124,106,247,0.04); }
-    td.cal-val { color: #a78bfa; }
+    td.cal-val { color: var(--cal); }
     td.pro-val { color: var(--green); }
 
     tr:last-child td { border-bottom: none; }
-    tr:hover td { background: rgba(255,255,255,0.025); }
+    tr:hover td { background: var(--hover, rgba(255,255,255,0.025)); }
     tr:hover td.food-col { background: var(--surface2); }
-    tr:hover td.milestone-col { background: rgba(124,106,247,0.07); }
 
     .footer {
       display: flex;
@@ -170,6 +221,65 @@
     .legend span { display: flex; align-items: center; gap: 6px; color: var(--muted); }
     .dot { width: 8px; height: 8px; border-radius: 2px; }
 
+    .tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    details { position: relative; }
+    #picker {
+      position: absolute; top: 100%; left: -1px; right: -1px; z-index: 3;
+      scrollbar-width: thin; max-height: 48vh; overflow: auto;
+      background: var(--surface); border: 1px solid var(--border-bright);
+      border-radius: 0 0 6px 6px; box-shadow: 0 5px 12px #0002; padding: 6px;
+    }
+    [data-theme="dark"] #picker { background: #22222f; --surface2: #323246; }
+    [data-theme="light"] #picker { background: #f0eefb; --surface2: #e0dcf6; }
+    #picker h2 { font-size: 12px; padding: 10px; color: var(--accent); }
+    #picker label { display: flex; align-items: center; gap: 10px; padding: 10px; cursor: pointer; font-size: 13px; }
+    #picker label:hover, #picker label:focus-within { background: var(--surface2); }
+    .food-icon { display: grid; place-items: center; width: 22px; font-size: 18px; }
+    .food-icon > * { margin: 0 !important; font-size: inherit !important; }
+    .food-icon svg { width: 20px; height: 20px; }
+    #picker input { width: 18px; height: 18px; accent-color: var(--accent); }
+    #add {
+      display: flex; align-items: center; justify-content: space-between;
+      min-width: 154px; padding-inline: 14px; list-style: none;
+      border-radius: 5px; min-height: 36px;
+    }
+    #menu[open], #menu[open] summary { border-radius: 6px 6px 0 0; }
+    #add::-webkit-details-marker { display: none; }
+    #add::after {
+      content: ""; width: 7px; height: 7px;
+      border: solid currentColor; border-width: 0 2px 2px 0;
+      transform: translateY(-2px) rotate(45deg);
+    }
+    details[open] #add::after { transform: translateY(2px) rotate(225deg); }
+    td.food-col { padding: 0 10px 0 0; }
+    .grip {
+      width: 34px; height: 40px; vertical-align: middle; border: none;
+      background: transparent; color: var(--handle, #9494ae); cursor: grab;
+      touch-action: none; user-select: none; -webkit-touch-callout: none;
+    }
+    .grip::before {
+      content: ""; display: inline-block; width: 12px; height: 18px;
+      background: radial-gradient(circle, currentColor 1.5px, transparent 1.7px) 0 0 / 6px 6px;
+    }
+    .grip:hover, .grip:focus-visible { color: var(--accent); }
+    tbody.dragging, tbody.dragging .grip { cursor: grabbing; user-select: none; }
+    tbody.dragging tr.lifted td { background: var(--lift, #302951); }
+    tbody.dragging tr.lifted { position: relative; z-index: 2; }
+    #status { font-size: 12px; color: var(--accent); }
+    #status:not(:empty) { margin-bottom: 12px; }
+
+    @media (max-width: 540px) {
+      #picker { padding: 2px; }
+      #picker label { gap: 5px; padding: 9px 3px; font-size: 11px; overflow-wrap: anywhere; }
+      #picker input { flex: none; width: 15px; height: 15px; }
+      .food-icon { flex: none; width: 18px; font-size: 15px; }
+      #add { min-width: 124px; padding-inline: 9px; letter-spacing: 0; }
+      #seg button { padding-inline: 5px; font-size: 11px; letter-spacing: 0; }
+    }
+    @media (max-width: 355px) {
+      #add { min-width: 110px; font-size: 10px; }
+      #seg button { padding-inline: 3px; font-size: 10px; }
+    }
     @media (max-width: 600px) {
       body { padding: 1.5rem 1rem 3rem; }
       th, td { padding: 7px 8px; font-size: 11px; }
@@ -178,18 +288,29 @@
 </head>
 <body>
   <div class="container">
+    <div class="seg" id="themes" role="group" aria-label="Color theme">
+      <button data-mode="dark">Dark</button>
+      <button data-mode="light">Light</button>
+      <button data-mode="dusk">Dusk</button>
+    </div>
     <header>
       <div class="title-block">
-        <h1>Nutrition Table</h1>
-        <p>Fruits &amp; Vegetables · 10g – 150g · 5g steps</p>
+        <h1>Fruits &amp; Vegetables Nutrition</h1>
       </div>
+    </header>
+
+    <div class="tools">
+      <details id="menu">
+        <summary id="add">Select foods</summary>
+        <div id="picker"></div>
+      </details>
       <div class="seg" id="seg">
         <button class="active" onclick="setMode('cal')">Calories</button>
         <button onclick="setMode('pro')">Protein</button>
         <button onclick="setMode('both')">Both</button>
       </div>
-    </header>
-
+    </div>
+    <p id="status" role="status"></p>
     <div class="card">
       <div class="tab-wrap">
         <table>
@@ -200,12 +321,36 @@
     </div>
 
     <div class="footer">
-      <p class="note">Values approximate · scaled from 100g USDA averages</p>
+      <p class="note">USDA SR Legacy estimates · raw edible portions except dill pickles</p>
       <div class="legend" id="legend"></div>
     </div>
   </div>
 
   <script>
+    const themeKey = 'nutrition-table:theme';
+    const themes = document.querySelectorAll('#themes button');
+    function applyTheme(name) {
+      document.documentElement.dataset.theme = name;
+      themes.forEach(button => {
+        const active = button.dataset.mode === name;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }
+    let initialTheme = 'dark';
+    try {
+      const saved = localStorage.getItem(themeKey);
+      if (['dark', 'light', 'dusk'].includes(saved)) initialTheme = saved;
+    } catch { /* Storage may be disabled. */ }
+    applyTheme(initialTheme);
+    themes.forEach(button => {
+      button.onclick = () => {
+        applyTheme(button.dataset.mode);
+        try { localStorage.setItem(themeKey, button.dataset.mode); }
+        catch { statusLine.textContent = 'Theme changes apply only to this session.'; }
+      };
+    });
+
     const raspberrySVG = `<svg width="15" height="15" viewBox="0 0 30 30" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:5px;">
       <circle cx="9" cy="6" r="4.2" fill="#c0392b" stroke="#922b21" stroke-width="0.5"/>
       <circle cx="15" cy="5" r="4.2" fill="#c0392b" stroke="#922b21" stroke-width="0.5"/>
@@ -236,44 +381,232 @@
     </svg>`;
 
     const foods = [
-      { icon: `<span style="font-size:14px;margin-right:5px;">🍓</span>`, name: "Strawberries", cal: 32,  pro: 0.7 },
-      { icon: `<span style="font-size:14px;margin-right:5px;">🫐</span>`, name: "Blueberries",  cal: 57,  pro: 0.7 },
+      { icon: `<span style="font-size:14px;margin-right:5px;">🍓</span>`, name: "Strawberries", cal: 32,  pro: 0.67 },
+      { icon: `<span style="font-size:14px;margin-right:5px;">🫐</span>`, name: "Blueberries",  cal: 57,  pro: 0.74 },
       { icon: raspberrySVG,                                               name: "Raspberries",  cal: 52,  pro: 1.2 },
-      { icon: `<span style="font-size:14px;margin-right:5px;">🍇</span>`, name: "Red grapes",   cal: 69,  pro: 0.6 },
-      { icon: `<span style="font-size:14px;margin-right:5px;">🍉</span>`, name: "Watermelon",   cal: 30,  pro: 0.6 },
-      { icon: `<span style="font-size:14px;margin-right:5px;">🍈</span>`, name: "Cantaloupe",   cal: 34,  pro: 0.8 },
-      { icon: `<span style="font-size:14px;margin-right:5px;">🥝</span>`, name: "Kiwi",         cal: 61,  pro: 1.1 },
-      { icon: `<span style="font-size:14px;margin-right:5px;">🍌</span>`, name: "Banana",       cal: 89,  pro: 1.1 },
-      { icon: `<span style="font-size:14px;margin-right:5px;">🥕</span>`, name: "Carrots",      cal: 41,  pro: 0.9 },
-      { icon: `<span style="font-size:14px;margin-right:5px;">🥦</span>`, name: "Broccoli",     cal: 34,  pro: 2.8 },
+      { icon: `<span style="font-size:14px;margin-right:5px;">🍇</span>`, name: "Red grapes",   cal: 69,  pro: 0.72 },
+      { icon: `<span style="font-size:14px;margin-right:5px;">🍉</span>`, name: "Watermelon",   cal: 30,  pro: 0.61 },
+      { icon: `<span style="font-size:14px;margin-right:5px;">🍈</span>`, name: "Cantaloupe",   cal: 34,  pro: 0.84 },
+      { icon: `<span style="font-size:14px;margin-right:5px;">🥝</span>`, name: "Kiwi",         cal: 61,  pro: 1.14 },
+      { icon: `<span style="font-size:14px;margin-right:5px;">🍌</span>`, name: "Banana",       cal: 89,  pro: 1.09 },
+      { icon: `<span style="font-size:14px;margin-right:5px;">🥕</span>`, name: "Carrots",      cal: 41,  pro: 0.93 },
+      { icon: `<span style="font-size:14px;margin-right:5px;">🥦</span>`, name: "Broccoli",     cal: 34,  pro: 2.82 },
     ];
+
+    // Approximate cal and grams of protein per 100 g of raw produce or dill pickles.
+    const extras = {
+      Fruits: [
+        ['🍎','Apple',52,0.26], ['🥑','Avocado',160,2], ['🫐','Blackberries',43,1.39],
+        ['🍒','Cherries',63,1.06], ['🍊','Grapefruit',42,0.77], ['🍈','Honeydew',36,0.54],
+        ['🍋','Lemon',29,1.1], ['🥭','Mango',60,0.82], ['🍊','Orange',47,0.94],
+        ['🍑','Peach',39,0.91], ['🍐','Pear',57,0.36], ['🍍','Pineapple',50,0.54],
+        ['🍑','Plum',46,0.7]
+      ],
+      Vegetables: [
+        ['🌱','Asparagus',20,2.2], ['🫜','Beets',43,1.61], ['🥬','Brussels sprouts',43,3.38],
+        ['🥬','Cabbage',25,1.28], ['🥦','Cauliflower',25,1.92], ['🌿','Celery',14,0.69],
+        ['🌽','Corn',86,3.27], ['🥒','Cucumber',15,0.65], ['🍆','Eggplant',25,0.98],
+        ['🫛','Green beans',31,1.83], ['🥬','Kale',35,2.92], ['🍄','Mushrooms',22,3.09],
+        ['🧅','Onion',40,1.1], ['🫛','Peas',81,5.42], ['🥒','Pickles',12,0.5], ['🥔','Potato',77,2.05],
+        ['🫑','Red bell pepper',26,0.99], ['🥬','Romaine lettuce',17,1.23],
+        ['🥬','Spinach',23,2.86], ['🍠','Sweet potato',86,1.57], ['🍅','Tomato',18,0.88],
+        ['🥒','Zucchini',17,1.21]
+      ]
+    };
+    const picker = document.getElementById('picker');
+    const menu = document.getElementById('menu');
+    const statusLine = document.getElementById('status');
+    // Small inline illustrations for produce without a matching emoji.
+    function draw(...layers) {
+      return '<svg width="16" height="16" viewBox="0 0 24 24" style="vertical-align:middle">' +
+        layers.map(([color, path]) => `<path fill="#${color}" d="${path}"/>`).join('') + '</svg>';
+    }
+    const sprout = draw(['8ecf49','M12 2a10 10 0 1 0 .1 0'], ['428d36','M2 9Q14 11 15 22Q3 23 2 9M22 6Q13 8 13 14L16 21Q23 18 22 6'], ['cef687','M5 8Q13 0 18 6Q12 5 10 10']);
+    const art = {
+      Pickles: draw(['65922a','M2 16Q3 10 10 9Q15 8 15 4C17 -2 25 2 22 10Q19 20 7 22Q1 22 2 16'],['a9cf47','M3 17Q4 11 11 10Q16 9 17 4Q20 2 20 6Q17 13 10 14L5 19Z'],['436d21','M6 15h2v2H6ZM12 11h2v2h-2ZM17 7h2v2h-2ZM11 16h2v2h-2Z']),
+      Blackberries: raspberrySVG.replace(/fill="#[a-f0-9]{6}"/gi,'fill="#675589"').replaceAll('#922b21','#302344'),
+      Grapefruit: draw(['ffc558','M12 1a11 11 0 1 0 .1 0'],['fff0c8','M12 3a9 9 0 1 0 .1 0'],['ff626b','M11 4Q5 5 4 11H11M13 4Q19 5 20 11H13M4 13Q5 19 11 20V13M13 13V20Q19 19 20 13']),
+      Honeydew: draw(['65ac44','M1 7A11 14 0 0 0 23 7Z'],['d4f492','M2 7A10 11 0 0 0 22 7H17Q12 14 7 7Z']),
+      Plum: draw(['76b844','M11 6Q11 0 21 1Q18 7 11 6'],['9549ae','M12 5C-2 3 3 23 12 23S26 3 12 5'],['d394eb','M6 13Q5 7 11 7Z']),
+      Asparagus: draw(['90d65b','M1 19L15 5L18 8L4 22M8 21L18 10L21 13L11 24'],['679843','M14 6L21 1L18 9M17 11L23 6L21 14']),
+      Beets: draw(['67bf52','M12 10Q-1 0 9 1L12 7Q16 -3 21 3Z'],['c5336a','M12 7C-2 7 5 19 10 20L14 24L13 20C22 17 24 7 12 7'],['ff8cab','M6 13Q6 9 12 9Z']),
+      'Brussels sprouts': sprout,
+      Cabbage: draw(['b0dc6a','M12 2a11 10 0 1 0 .1 0'],['629f44','M1 8Q13 8 17 21Q2 24 1 8M23 7Q14 9 14 14L18 20Q23 17 23 7'],['e0f698','M4 7Q9 0 17 6L11 11Z']),
+      Cauliflower: draw(['58ab45','M1 9Q12 11 23 9Q21 22 12 23Q2 21 1 9'],['fff3cf','M4 14Q0 6 7 6Q11 -2 17 6Q25 7 20 15Q15 13 12 19Q9 14 4 14']),
+      Celery: draw(['c9ec88','M4 6L11 22H15L20 6L15 8L13 18L12 5H9L11 16Z'],['58aa42','M7 10Q-3 7 3 3L8 6Q7 -3 14 2L14 8Q21 -2 23 6L17 11Z']),
+      'Green beans': draw(['7ac845','M1 19Q13 17 18 1Q21 18 1 22'],['469e42','M7 23Q20 17 21 4Q27 20 7 23']),
+      Kale: draw(['459c53','M4 21Q-2 16 4 12Q0 6 8 7Q9 0 14 4Q21 -2 21 6Q26 12 19 13Q20 20 12 18Q10 24 4 21'],['b7dc74','M1 22L17 7L3 24']),
+      Spinach: draw(['59b84c','M4 19Q-2 3 22 1Q23 23 4 19'],['23763c','M1 22L18 5L3 24']),
+      'Red bell pepper': draw(['619739','M11 8Q12 3 8 2L13 1L15 8'],['ef3934','M12 6Q0 2 3 15Q4 24 10 21Q15 25 17 21Q22 22 22 11Q22 3 12 6'],['ff9980','M5 15Q3 6 10 8Q6 10 7 16']),
+      Zucchini: draw(['36894a','M1 17L16 3L21 8L8 22Q1 25 1 17'],['a1cb52','M16 4L20 0L23 4L20 8M3 18L16 6L5 20'])
+    };
+    const catalog = new Map(foods.map(food => [food.name, food]));
+    for (const entries of Object.values(extras)) {
+      for (const [emoji, name, cal, pro] of entries) {
+        catalog.set(name, {icon: (art[name] || emoji) + ' ', name, cal, pro});
+      }
+    }
+
+    const storageKey = 'nutrition-table:foods:v1';
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (Array.isArray(saved)) {
+        const ordered = new Set(saved.map(name => catalog.get(name)).filter(Boolean));
+        foods.splice(0, foods.length, ...ordered);
+      }
+    } catch {
+      statusLine.textContent = 'Could not load saved rows.';
+    }
+
+    const vegetables = new Set(['Carrots', 'Broccoli', ...extras.Vegetables.map(entry => entry[1])]);
+    const sorted = [...catalog.values()].sort((a, b) => a.name.localeCompare(b.name));
+    for (const category of ['Fruits', 'Vegetables']) {
+      const heading = document.createElement('h2');
+      heading.textContent = category;
+      picker.append(heading);
+      for (const food of sorted) {
+        if (vegetables.has(food.name) !== (category === 'Vegetables')) continue;
+        const label = document.createElement('label');
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = foods.includes(food);
+        box.onchange = () => {
+          if (box.checked) foods.push(food);
+          else foods.splice(foods.indexOf(food), 1);
+          saveRows(food.name + (box.checked ? ' added.' : ' removed.'));
+        };
+        const icon = document.createElement('span');
+        icon.className = 'food-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML = food.icon;
+        label.append(box, icon, food.name);
+        picker.append(label);
+      }
+    }
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target)) menu.open = false;
+    });
+    menu.onkeydown = event => {
+      if (event.key === 'Escape') {
+        menu.open = false;
+        menu.querySelector('summary').focus();
+      }
+    };
+
+    function saveRows(message) {
+      render();
+      statusLine.textContent = message;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(foods.map(food => food.name)));
+      } catch {
+        statusLine.textContent += ' Changes could not be saved in this browser.';
+      }
+    }
+
+    const bodyRows = document.getElementById('tbody');
+    let drag = null;
+
+    function moveFood(from, to) {
+      if (from === to || to < 0 || to >= foods.length) return;
+      const [food] = foods.splice(from, 1);
+      foods.splice(to, 0, food);
+      saveRows(food.name + ' moved to row ' + (to + 1) + '.');
+      bodyRows.rows[to].querySelector('.grip').focus({preventScroll: true});
+    }
+
+    bodyRows.onkeydown = event => {
+      if (drag || !event.target.matches('.grip')) return;
+      if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+      event.preventDefault();
+      const from = event.target.closest('tr').sectionRowIndex;
+      moveFood(from, from + (event.key === 'ArrowUp' ? -1 : 1));
+    };
+
+    bodyRows.onpointerdown = event => {
+      if (drag || event.button !== 0 || !event.target.closest('.grip')) return;
+      const row = event.target.closest('tr');
+      bodyRows.setPointerCapture(event.pointerId);
+      drag = {id: event.pointerId, row, from: row.sectionRowIndex,
+              offset: event.clientY - row.getBoundingClientRect().top, y: event.clientY};
+      row.classList.add('lifted');
+      bodyRows.classList.add('dragging');
+      drag.frame = requestAnimationFrame(scrollWhileDragging);
+    };
+
+    function positionRow() {
+      const {row, y, offset} = drag;
+      row.style.transform = '';
+      const bounds = bodyRows.getBoundingClientRect();
+      const height = row.getBoundingClientRect().height;
+      const top = Math.max(bounds.top, Math.min(y - offset, bounds.bottom - height));
+      const center = top + height / 2;
+      while (row.nextElementSibling && center > row.nextElementSibling.getBoundingClientRect().top + 1) {
+        row.nextElementSibling.after(row);
+      }
+      while (row.previousElementSibling && center < row.previousElementSibling.getBoundingClientRect().bottom - 1) {
+        row.previousElementSibling.before(row);
+      }
+      row.style.transform = `translateY(${top - row.getBoundingClientRect().top}px)`;
+    }
+
+    function scrollWhileDragging() {
+      const speed = drag.y < 48 ? -8 : drag.y > innerHeight - 48 ? 8 : 0;
+      if (speed) {
+        window.scrollBy(0, speed);
+        positionRow();
+      }
+      drag.frame = requestAnimationFrame(scrollWhileDragging);
+    }
+
+    bodyRows.onpointermove = event => {
+      if (event.pointerId !== drag?.id) return;
+      drag.y = event.clientY;
+      positionRow();
+    };
+
+    function finishDrag(event) {
+      if (event.pointerId !== drag?.id) return;
+      const {row, from, frame} = drag;
+      drag = null;
+      cancelAnimationFrame(frame);
+      row.style.transform = '';
+      row.classList.remove('lifted');
+      bodyRows.classList.remove('dragging');
+      if (event.type === 'pointerup') moveFood(from, row.sectionRowIndex);
+      else render();
+    }
+    bodyRows.onpointerup = bodyRows.onpointercancel = bodyRows.onlostpointercapture = finishDrag;
 
     const grams = [];
     for (let g = 10; g <= 150; g += 5) grams.push(g);
-    const milestones = new Set([50, 100, 150]);
 
     let mode = "cal";
 
     function setMode(m) {
       mode = m;
-      document.querySelectorAll('.seg button').forEach((b, i) => {
+      document.querySelectorAll('#seg button').forEach((b, i) => {
         b.classList.toggle('active', ['cal', 'pro', 'both'][i] === m);
       });
       renderLegend();
       render();
     }
 
-    function fmtCal(val, g) { return Math.round((val / 100) * g); }
-    function fmtPro(val, g) { return ((val / 100) * g).toFixed(1) + 'g'; }
+    function fmtCal(val, g) { return Math.round(val * g / 100); }
+    function fmtPro(val, g) {
+      // Scale whole hundredths of a gram before rounding to display tenths.
+      const hundredths = Math.round(val * 100);
+      const tenths = Math.round(hundredths * g / 1000);
+      return (tenths / 10).toFixed(1) + 'g';
+    }
 
     function renderLegend() {
       const el = document.getElementById('legend');
       if (mode === 'cal') {
-        el.innerHTML = `<span><span class="dot" style="background:#a78bfa;"></span>kcal</span>`;
+        el.innerHTML = `<span><span class="dot" style="background:var(--cal);"></span>cal</span>`;
       } else if (mode === 'pro') {
-        el.innerHTML = `<span><span class="dot" style="background:#3dd68c;"></span>protein (g)</span>`;
+        el.innerHTML = `<span><span class="dot" style="background:var(--green);"></span>protein</span>`;
       } else {
-        el.innerHTML = `<span><span class="dot" style="background:#a78bfa;"></span>kcal</span><span><span class="dot" style="background:#3dd68c;"></span>protein (g)</span>`;
+        el.innerHTML = `<span><span class="dot" style="background:var(--cal);"></span>cal</span><span><span class="dot" style="background:var(--green);"></span>protein</span>`;
       }
     }
 
@@ -284,20 +617,18 @@
       let headerCols = '';
       if (mode === 'both') {
         grams.forEach(g => {
-          const ms = milestones.has(g) ? ' milestone' : '';
-          headerCols += `<th colspan="2" class="${ms}" style="text-align:center;border-left:0.5px solid rgba(255,255,255,0.07);">${g}g</th>`;
+          headerCols += `<th colspan="2" style="text-align:center;">${g}g</th>`;
         });
       } else {
         grams.forEach(g => {
-          const ms = milestones.has(g) ? ' milestone' : '';
-          headerCols += `<th class="${ms}">${g}g</th>`;
+          headerCols += `<th>${g}g</th>`;
         });
       }
 
       let subHeader = '';
       if (mode === 'both') {
         grams.forEach(() => {
-          subHeader += `<th style="border-left:0.5px solid rgba(255,255,255,0.07);color:#a78bfa;">kcal</th><th style="color:#3dd68c;">pro</th>`;
+          subHeader += `<th style="color:var(--cal);">cal</th><th style="color:var(--green);">pro</th>`;
         });
       }
 
@@ -314,21 +645,19 @@
         let cells = '';
         if (mode === 'cal') {
           grams.forEach(g => {
-            const ms = milestones.has(g) ? ' milestone-col' : '';
-            cells += `<td class="cal-val${ms}">${fmtCal(f.cal, g)}</td>`;
+            cells += `<td class="cal-val">${fmtCal(f.cal, g)}</td>`;
           });
         } else if (mode === 'pro') {
           grams.forEach(g => {
-            const ms = milestones.has(g) ? ' milestone-col' : '';
-            cells += `<td class="pro-val${ms}">${fmtPro(f.pro, g)}</td>`;
+            cells += `<td class="pro-val">${fmtPro(f.pro, g)}</td>`;
           });
         } else {
           grams.forEach(g => {
-            const ms = milestones.has(g) ? ' milestone-col' : '';
-            cells += `<td class="cal-val${ms}" style="border-left:0.5px solid rgba(255,255,255,0.07);">${fmtCal(f.cal, g)}</td><td class="pro-val${ms}">${fmtPro(f.pro, g)}</td>`;
+            cells += `<td class="cal-val">${fmtCal(f.cal, g)}</td><td class="pro-val">${fmtPro(f.pro, g)}</td>`;
           });
         }
-        rows += `<tr><td class="food-col">${f.icon}${f.name}</td>${cells}</tr>`;
+        const controls = `<button class="grip" aria-label="Reorder ${f.name}" title="Drag or use up and down arrow keys"></button>`;
+        rows += `<tr><td class="food-col">${controls}${f.icon}${f.name}</td>${cells}</tr>`;
       });
       tbody.innerHTML = rows;
     }
