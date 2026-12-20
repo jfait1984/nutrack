@@ -451,7 +451,13 @@
     .mealActions { display:flex; gap:8px; margin-top:18px; }
     #mealView h2,#mealView h3 { font:700 20px Syne,system-ui; overflow-wrap:anywhere; }
     #mealView p { line-height:1.6; margin-top:10px; }
-    #savedMeals { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:16px; margin-top:14px; align-items:start; }
+    #savedMeals { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; margin-top:14px; align-items:start; }
+    .mealHeading { display:flex; align-items:center; gap:8px; overflow-wrap:anywhere; }
+    #savedMeals button.grip { background:transparent; border:0; flex:none; cursor:grab; color:var(--muted); }
+    #savedMeals button.grip:hover { color:var(--accent); }
+    #savedMeals .moving { opacity:.55; outline:2px solid var(--accent); }
+    #savedMeals .before { box-shadow:0 -4px var(--accent); }
+    #savedMeals .after { box-shadow:0 4px var(--accent); }
     #savedMeals .mealStats strong { font-size:21px; }
     #savedMeals .mealStats div { padding:10px; }
     #savedMeals .mealRow { justify-content:space-between; font-size:13px; }
@@ -1398,6 +1404,7 @@
       const status = el('mealSync');
       const guestKey = 'nutrition:meals:v1:guest';
       const importButton = el('importMeals');
+      let mealOrder = [];
       let owner, syncing = false, editingRevision, conflictMessage = '';
       const validMeal = m => m && typeof m.id === 'string' && typeof m.title === 'string' &&
         Array.isArray(m.items) && m.items.length && m.items.every(i => i && catalog.has(i.name) &&
@@ -1538,14 +1545,70 @@
       window.addEventListener('pageshow',syncMeals);
       document.addEventListener('visibilitychange',()=>{if (!document.hidden) syncMeals();});
       setInterval(()=>{if (!document.hidden && !el('mealView').hidden) syncMeals();},10000);
+      function orderedMeals() {
+        const rank = new Map(mealOrder.map((id,i)=>[id,i]));
+        return [...saved].sort((a,b)=>(rank.get(a.id)??-1)-(rank.get(b.id)??-1));
+      }
+      function moveMeal(from,to) {
+        const next = orderedMeals();
+        if (from===to || !next[to]) return;
+        next.splice(to,0,...next.splice(from,1));
+        if (owner) {
+          mealOrder = next.map(m=>m.id);
+          changed();
+        } else if (!persist(next)) return;
+        showSaved();
+        el('savedMeals').children[to].querySelector('.grip').focus({preventScroll:true});
+        el('savedMeals').children[to].querySelector('.grip').scrollIntoView({block:'nearest'});
+      }
+      function bindHandle(handle,card) {
+        const list = el('savedMeals');
+        const index = () => Array.from(list.children).indexOf(card);
+        handle.onkeydown = e => {
+          if (!['ArrowUp','ArrowDown'].includes(e.key)) return;
+          e.preventDefault();
+          moveMeal(index(),index()+(e.key==='ArrowUp'?-1:1));
+        };
+        handle.onpointerdown = e => {
+          if (!e.isPrimary || e.button!==0) return;
+          const cards = Array.from(list.children), from = index();
+          let y=e.clientY, to=from, frame;
+          handle.setPointerCapture(e.pointerId);
+          card.classList.add('moving');
+          function track(drop=false) {
+            if (!card.isConnected) return;
+            const speed = y<60 ? -10 : y>innerHeight-60 ? 10 : 0;
+            if (!drop && speed) window.scrollBy(0,speed);
+            cards[to].classList.remove('before','after');
+            to=from;
+            cards.forEach((c,i)=>{
+              const r=c.getBoundingClientRect();
+              if (i<from && y<r.bottom-24) to=Math.min(i,to);
+              if (i>from && y>r.top+24) to=i;
+            });
+            if (to!==from) cards[to].classList.add(to<from?'before':'after');
+            if (!drop) frame=requestAnimationFrame(()=>track());
+          }
+          handle.onpointermove = ev => { y=ev.clientY; };
+          handle.onlostpointercapture = handle.onpointerup = ev => {
+            cancelAnimationFrame(frame);
+            if (ev.type==='pointerup') { y=ev.clientY; track(true); }
+            handle.onpointermove=handle.onpointerup=handle.onlostpointercapture=null;
+            card.classList.remove('moving');
+            cards[to].classList.remove('before','after');
+            if (ev.type==='pointerup') moveMeal(from,to);
+          };
+          frame=requestAnimationFrame(()=>track());
+        };
+      }
       function showSaved() {
         const list = el('savedMeals');
         list.replaceChildren();
-        for (const meal of saved) {
+        for (const meal of orderedMeals()) {
           const card = document.createElement('article');
           card.className = 'mealCard';
           const [cal,pro] = totals(meal.items);
-          card.innerHTML = `<h3></h3><div class="mealStats"><div><span>Total calories</span><strong>${cal}</strong></div>
+          card.innerHTML = `<div class="mealHeading"><button type="button" class="grip" title="Drag or use up and down arrow keys"></button><h3></h3></div><div class="mealStats"><div><span>Total calories</span><strong>${cal}</strong></div>
             <div><span>Protein</span><strong>${pro}</strong></div></div>
             ${meal.items.map(item => {
               const [calories, protein] = totals([item]);
@@ -1556,7 +1619,10 @@
             }).join('')}
             <div class="mealActions"><button>Edit</button><button>Delete</button></div>`;
           card.querySelector('h3').textContent = meal.title;
-          const [edit,remove] = card.querySelectorAll('button');
+          const [handle,edit,remove] = card.querySelectorAll('button');
+          handle.hidden = saved.length<2;
+          handle.setAttribute('aria-label','Reorder '+meal.title);
+          bindHandle(handle,card);
           edit.onclick = () => {
             if ((items.length || el('mealName').value) && !confirm('Replace your current draft?')) return;
             editing = meal.id;
@@ -1588,10 +1654,13 @@
         }
       };
       load(null);
-      return {load,syncMeals};
+      return {load,syncMeals,getOrder:()=>mealOrder,setOrder(ids){
+        mealOrder=Array.isArray(ids)?ids:[];
+        showSaved();
+      }};
 
     })();
-    const snapshot = () => ({foods: foods.map(f => f.name), theme: document.documentElement.dataset.theme, mode, highlights: {...highlights}});
+    const snapshot = () => ({mealOrder:mealBuilder.getOrder(), foods: foods.map(f => f.name), theme: document.documentElement.dataset.theme, mode, highlights: {...highlights}});
     function cacheKey() { return storageKey + ':' + account.id; }
     function cache() {
       try {
@@ -1603,6 +1672,7 @@
       if (!['light','dark','dusk'].includes(settings.theme) ||
           !['cal','pro','both'].includes(settings.mode) ||
           !restoreList(JSON.stringify(settings.foods), '')) throw Error('Invalid settings');
+      mealBuilder.setOrder(settings.mealOrder);
       highlights = readHighlights(settings.highlights);
       applyTheme(settings.theme);
       setMode(settings.mode, false);
