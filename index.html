@@ -178,6 +178,13 @@
       white-space: nowrap;
     }
 
+    #thead {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--surface2);
+      box-shadow: 0 1px var(--border-bright);
+    }
     th.food-col { position: sticky; left: 0; z-index: 2; text-align: left; min-width: 155px; }
 
     td {
@@ -226,6 +233,7 @@
     }
     [data-theme="dark"] #picker { background: #22222f; --surface2: #323246; }
     [data-theme="light"] #picker { background: #f0eefb; --surface2: #e0dcf6; }
+    #picker small { display:block; padding:0 10px 8px; font-size:11px; color:var(--muted); white-space:normal; }
     #picker h2 { font-size: 12px; padding: 10px; color: var(--accent); }
     #picker label { display: flex; align-items: center; gap: 10px; padding: 10px; cursor: pointer; font-size: 13px; }
     #picker label:hover, #picker label:focus-within { background: var(--surface2); }
@@ -324,12 +332,17 @@
     #cloud button:hover { filter:brightness(1.1); }
     #cloud #syncStatus:not(:empty) { color:var(--accent); margin-top:14px; }
     .cloudMark { display:block; color:var(--accent); background:var(--accent-dim); border-radius:14px; padding:10px; }
+    #picker label { white-space:normal; line-height:1.35; }
+    #picker input, .food-icon { flex-shrink:0; }
+    .foodDetails .product { white-space:normal; width:clamp(98px,26vw,178px); line-height:1.35; padding:6px 0; }
     .foodDetails {
       display:flex; align-items:center; flex:1; min-height:40px; font:inherit; color:inherit;
       background:none; border:0; cursor:pointer; text-align:left;
     }
     .foodDetails:hover, .foodDetails:focus-visible { color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
     #foodDialog { width:min(490px,calc(100% - 24px)); padding:0; overscroll-behavior:contain; }
+    .seg.units button { min-width:42px; padding:8px 10px; }
+    #foodDialog .units { position:absolute; right:62px; top:14px; height:36px; }
     #detailBody { padding:clamp(16px,5vw,28px); }
     #closeFood {
       position:absolute; right:14px; top:14px; width:36px; height:36px; border-radius:50%;
@@ -364,14 +377,22 @@
     #markMode:hover, #markMode[aria-pressed=true] { border-color:#e2a02a; }
     #markMode[aria-pressed=true] { background:var(--accent-dim); }
     #markHelp { font-size:12px; color:var(--muted); margin:0 0 12px; }
-    @media(max-width:770px) { #markMode { width:100%; } }
+    @media(max-width:770px) { #markMode { flex:1; } .tools .units { margin-right:0; } #seg { margin-right:0; } .tools {display:grid;grid-template-columns:1fr auto} .tools #menu {max-width:none} .tools .units {justify-self:start} .tools #markMode {width:100%;min-width:0;padding:0 3px} }
+    .tab-wrap table { width: max-content; }
+    #thead th:not(.food-col), #tbody td[data-weight] {
+      width: 52px;
+      min-width: 52px;
+      padding-inline: 4px;
+      text-align: center;
+    }
+    #thead th:not(.food-col) { font-size: 10px; letter-spacing: 0; }
     #tbody td[data-weight] { position:relative; }
     #tbody td.marked {
       background:#ffca4826; box-shadow:inset 0 0 0 1px #e6ab37;
       font-weight:500; padding-top:14px; padding-bottom:3px;
     }
     #tbody td.marked::before {
-      content:attr(data-weight) 'g'; position:absolute; top:2px; right:0; left:0;
+      content:attr(data-weight-label); position:absolute; top:2px; right:0; left:0;
       text-align:center; font:10px 'DM Mono',monospace; color:var(--text);
     }
     #tbody .markTarget {
@@ -379,26 +400,65 @@
       border:none; background:transparent; touch-action:manipulation;
     }
     #tbody .markTarget:is(:hover,:focus-visible) { background:#ffca4822; outline:2px solid #e6ab37; outline-offset:-2px; }
+    #burger, #closeMenu, #sidebar nav button {
+      display:flex; align-items:center; justify-content:center; cursor:pointer;
+      color:var(--text); background:transparent; border:0; border-radius:9px;
+      width:40px; height:40px; font:24px system-ui;
+    }
+    #burger { border:1px solid var(--border-bright); background:var(--surface); }
+    #sidebar {
+      position:fixed; inset:0 auto 0 0; margin:0; height:100%; max-height:none;
+      width:min(310px,88vw); padding:20px; background:var(--bg); color:var(--text);
+      border:0; border-right:1px solid var(--border-bright); box-shadow:8px 0 36px #0002;
+    }
+    #sidebar::backdrop { background:#07091780; backdrop-filter:blur(3px); }
+    .drawerHead { display:flex; justify-content:space-between; align-items:center; font:700 22px Syne,system-ui; margin-bottom:18px; }
+    #sidebar #accountButton { width:100%; padding:14px; gap:12px; font-size:14px; overflow-wrap:anywhere; }
+    #sidebar nav { margin-top:20px; padding-top:16px; border-top:1px solid var(--border-bright); }
+    #sidebar nav button { width:100%; height:46px; justify-content:flex-start; padding:0 14px; gap:12px; margin-bottom:5px; font:600 15px system-ui; }
+    #sidebar nav svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; }
+    #burger:hover, #closeMenu:hover, #sidebar nav button:hover { background:var(--surface2); }
+    #sidebar nav button[aria-current] { color:var(--accent); background:var(--accent-dim); }
+    #mealView p { color:var(--muted); }
+    @media(prefers-reduced-motion:no-preference) {
+      #sidebar[open] { animation:slideIn .18s ease-out; }
+      @keyframes slideIn { from { transform:translateX(-100%); } }
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="topbar">
+      <button id="burger" aria-label="Open menu" aria-controls="sidebar" aria-haspopup="dialog" aria-expanded="false">
+        <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <dialog id="sidebar" aria-label="Main menu">
+        <div class="drawerHead">Menu<button id="closeMenu" aria-label="Close menu">×</button></div>
       <button id="accountButton" aria-haspopup="dialog" aria-controls="cloud">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/>
         </svg>
         <span><span id="accountLabel">Sign in</span><span id="accountState" role="status"></span></span>
       </button>
+        <nav aria-label="Views">
+          <button aria-controls="tableView" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M10 10v10"/></svg>Table
+          </button>
+          <button aria-controls="mealView">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11h20c-1 12-19 12-20 0ZM8 20h8M12 11l7-8M17 11l5-6"/></svg>Meal Builder
+          </button>
+        </nav>
+      </dialog>
     <div class="seg" id="themes" role="group" aria-label="Color theme">
       <button data-mode="light">Light</button>
       <button data-mode="dusk">Dusk</button>
       <button data-mode="dark">Dark</button>
     </div>
     </div>
+    <section id="tableView">
     <header>
       <div class="title-block">
-        <h1>Fruits &amp; Vegetables Nutrition</h1>
+        <h1>Nutrition Tracker</h1>
       </div>
     </header>
 
@@ -411,6 +471,10 @@
         <button class="active" onclick="setMode('cal')"><span class="dot" aria-hidden="true"></span>Calories</button>
         <button onclick="setMode('pro')"><span class="dot protein" aria-hidden="true"></span>Protein</button>
         <button onclick="setMode('both')"><span class="dot" aria-hidden="true"></span><span class="dot protein" aria-hidden="true"></span>Both</button>
+      </div>
+      <div class="seg units" role="group" aria-label="Food weight unit">
+        <button type="button" data-unit="g" aria-label="Grams">g</button>
+        <button type="button" data-unit="oz" aria-label="Ounces">oz</button>
       </div>
       <button id="markMode" aria-pressed="false" aria-describedby="markHelp">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
@@ -429,8 +493,17 @@
       </div>
     </div>
 
+    </section>
+    <section id="mealView" hidden>
+      <header><div class="title-block"><h1>Meal Builder</h1></div></header>
+      <p>Coming soon</p>
+    </section>
     <dialog id="foodDialog" aria-labelledby="foodTitle">
       <button id="closeFood" autofocus aria-label="Close food details">×</button>
+      <div class="seg units" role="group" aria-label="Food weight unit">
+        <button type="button" data-unit="g" aria-label="Grams">g</button>
+        <button type="button" data-unit="oz" aria-label="Ounces">oz</button>
+      </div>
       <div id="detailBody"></div>
     </dialog>
     <dialog id="cloud" aria-labelledby="authTitle">
@@ -587,6 +660,28 @@
       }
     }
 
+    // Serving weights and nutrients are stored together to avoid intermediate rounding.
+    const pantry = [["🍗", "Dietz & Watson No Salt Added Turkey Breast", "56", "70", "14", "2 oz • Gourmet Lite", "Lean turkey provides amino acids for muscle repair. Even with no added salt, this serving contains 50 mg of naturally occurring sodium.", "https://www.dietzandwatson.com/our-foods/meats/Gourmet-Lite-No-Salt-Added-Turkey-Breast"],
+      ["🧀", "Dietz & Watson Provolone Cheese", "28", "100", "7", "1 oz • Deli cheese", "Provolone provides calcium for bones and teeth, plus protein for tissue repair. One ounce also contains 5 g of saturated fat.", "https://www.dietzandwatson.com/our-foods/cheese/Provolone-Cheese"],
+      ["🍞", "Sara Lee 100% Whole Wheat Bread", "26", "60", "3", "1 slice • Classic", "Each slice provides 2 g of fiber. Whole grains add bulk to meals and help keep digestion regular.", "https://smtlbl.app/upc/00072945601345"],
+      ["🥪", "Oroweat Keto Sandwich Thins", "57", "100", "12", "1 roll", "Each roll provides 17 g of fiber and 12 g of protein. Both can help you feel full between meals.", "https://smtlbl.app/upc/00073410957899"],
+      ["🍗", "Real Good Chicken Strips", "113.4", "180", "23", "Lightly breaded", "Chicken provides complete protein to support muscle repair. The breading and seasoning contribute to the 510 mg of sodium per serving.", "https://realgoodfoods.com/products/chicken-strips"],
+      ["🌭", "Jones Dairy Farm Turkey Sausage Links", "56", "90", "10", "4 links • Golden Brown", "Turkey provides protein and iron, which helps red blood cells carry oxygen. Four links contain 420 mg of sodium.", "https://www.jonesdairyfarm.com/products/golden-brown-all-natural-turkey-links/"],
+      ["🥚", "Hard-boiled eggs", "100", "155", "12.58", "About 2 large eggs • Weigh peeled", "Eggs supply all nine essential amino acids. The yolk contains choline, which helps build cell membranes and supports nerve signaling.", "https://fdc.nal.usda.gov/food-details/173424/nutrients"],
+      ["🍨", "Breyers CarbSmart Neapolitan", "78", "100", "2", "2/3 cup • Vanilla, chocolate and strawberry", "This frozen dessert provides 4 g of fiber per serving. Sugar alcohols may cause digestive discomfort in larger portions.", "https://www.breyers.com/us/en/p/carbsmart-vanilla-chocolate-strawberry.html/00077567003270"],
+      ["🍦", "Cabot Whipped Cream", "12", "30", "0", "Lightly sweetened", "A small topping adds flavor with little protein. Pair it with berries for fiber and vitamin C.", "https://cabotcreamery.com/products/whipped-cream-premium-natural-sweetened-light-can-dairy"],
+      ["🥣", "Cheerios Protein Cinnamon", "37", "150", "8", "1 cup • Dry cereal, without milk", "Oats and pea protein contribute to a filling breakfast. Fortified vitamin D helps your body absorb calcium.", "https://www.cheerios.com/products/cinnamon-cheerios-protein"],
+      ["🥯", "Sola Blueberry Bagels", "85", "120", "15", "1 regular bagel • Blu-Berry", "These bagels provide protein and a substantial amount of fiber. If you’re increasing your fiber intake, start with a smaller portion and drink water.", "https://thesolacompany.com/products/blu-berry-bagels"],
+      ["🧀", "Lucerne Light Cream Cheese", "31", "70", "2", "2 tbsp • Reduced fat", "Cream cheese adds a little protein and calcium. A light variety typically contains less saturated fat than regular cream cheese.", "", "Estimated nutrition"],
+      ["🥜", "Teddie All Natural Peanut Butter", "32", "190", "8", "2 tbsp • Smooth, salted", "Peanuts provide unsaturated fats and 3 g of fiber per serving. Vitamin E helps protect cells from oxidative damage.", "https://teddie.com/product/all-natural-smooth/"],
+      ["🍞", "Shaw’s Whole Wheat English Muffins", "57", "130", "5", "1 muffin", "Whole wheat provides fiber to support regular digestion. Pairing a muffin with eggs adds protein for a more filling breakfast.", "", "Estimated nutrition"]];
+    for (const [icon,name,weight,calories,protein,portion,benefit,url,estimate] of pantry) {
+      const food = {icon,name,cal:100*calories/weight,pro:100*protein/weight,
+        label:{weight,calories,protein,portion,benefit,url,estimate}};
+      catalog.set(name,food);
+      foods.push(food);
+    }
+
     const storageKey = 'nutrition-table:foods:v1';
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -600,12 +695,17 @@
 
     const vegetables = new Set(['Carrots', 'Broccoli', ...extras.Vegetables.map(entry => entry[1])]);
     const sorted = [...catalog.values()].sort((a, b) => a.name.localeCompare(b.name));
-    for (const category of ['Fruits', 'Vegetables']) {
+    for (const category of ['Fruits', 'Vegetables', 'Other foods']) {
       const heading = document.createElement('h2');
       heading.textContent = category;
       picker.append(heading);
+      if (category === 'Other foods') {
+        const note = document.createElement('small');
+        note.textContent = '≈ Estimated values. Check your package.';
+        picker.append(note);
+      }
       for (const food of sorted) {
-        if (vegetables.has(food.name) !== (category === 'Vegetables')) continue;
+        if (category !== (food.label ? 'Other foods' : vegetables.has(food.name) ? 'Vegetables' : 'Fruits')) continue;
         const label = document.createElement('label');
         const box = document.createElement('input');
         box.type = 'checkbox';
@@ -621,7 +721,7 @@
         icon.className = 'food-icon';
         icon.setAttribute('aria-hidden', 'true');
         icon.innerHTML = food.icon.trim();
-        label.append(box, icon, food.name);
+        label.append(box, icon, food.name + (food.label?.estimate ? ' ≈' : ''));
         picker.append(label);
       }
     }
@@ -699,6 +799,38 @@
       "Tomato": {"id": "170457", "description": "A ripe red tomato has juicy flesh and a balance of sweetness and acidity.", "portions": [["¼ cup chopped", 45], ["½ cup chopped", 90], ["1 cup chopped", 180]], "nutrients": {"1162": 13.7, "1185": 7.9, "1098": 0.059}, "benefit": "Cooking tomatoes with olive oil helps your body absorb lycopene, a red pigment that acts as an antioxidant."},
       "Zucchini": {"id": "169291", "description": "A mild summer squash with tender flesh and edible green skin.", "portions": [["½ cup chopped", 62], ["1 cup chopped", 124], ["1 medium", 196]], "nutrients": {"1162": 17.9, "1175": 0.163, "1101": 0.177}, "benefit": "The water and fiber in zucchini add volume to a meal and can help you feel full."}
     };
+    const gramsPerOz = 28.349523125;
+    const unitKey = 'nutrition-table:weight-unit:v1';
+    let weightUnit = 'g';
+    try { if (localStorage.getItem(unitKey) === 'oz') weightUnit = 'oz'; } catch {}
+    function weightText(g) {
+      return weightUnit === 'oz' ? (g / gramsPerOz).toFixed(2) + ' oz' : g + 'g';
+    }
+    function weightLabel(g) {
+      return `<span data-grams="${g}">${weightText(g)}</span>`;
+    }
+    function refreshUnits() {
+      document.querySelectorAll('.units button').forEach(button => {
+        const active = button.dataset.unit === weightUnit;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+      document.querySelectorAll('[data-grams]').forEach(el => {
+        el.textContent = weightText(el.dataset.grams);
+      });
+    }
+    refreshUnits();
+    document.querySelectorAll('.units button').forEach(button => {
+      button.onclick = () => {
+        weightUnit = button.dataset.unit;
+        try { localStorage.setItem(unitKey, weightUnit); } catch {}
+        refreshUnits();
+        if (foodDialog.open) renderDetails(activeFood);
+        render();
+      };
+    });
+
+    let activeFood;
     const foodDialog = document.querySelector('#foodDialog');
     const detailBody = document.querySelector('#detailBody');
     document.querySelector('#closeFood').onclick = () => foodDialog.close();
@@ -708,13 +840,22 @@
     bodyRows.addEventListener('click', event => {
       const button = event.target.closest('.foodDetails');
       if (!button || drag) return;
-      const food = catalog.get(button.dataset.name);
-      const profile = profiles[food.name];
+      activeFood = catalog.get(button.dataset.name);
+      renderDetails(activeFood);
+      foodDialog.showModal();
+      foodDialog.scrollTop = 0;
+    });
+    function renderDetails(food) {
+      const label = food.label;
+      const profile = profiles[food.name] || {
+        description: label.portion + ' · ' + weightLabel(label.weight),
+        nutrients: {}, benefit: label.benefit
+      };
       const nutrients = Object.entries(profile.nutrients);
       const benefits = nutrients.filter(([id]) => nutrientInfo[id][2]).slice(0,2)
         .map(([id]) => nutrientInfo[id][0] + ' ' + nutrientInfo[id][2] + '.');
       benefits.push(profile.benefit);
-      const servings = grams.filter((g, index) => highlights[food.name] & (1 << index));
+      const servings = currentWeights().filter((g, index) => highlights[highlightId(food.name)] & (1 << index));
       detailBody.innerHTML = `
         <div class="food-icon heroIcon" aria-hidden="true">${food.icon.trim()}</div>
         <h2 id="foodTitle">${food.name}</h2>
@@ -724,20 +865,23 @@
           <table aria-label="Common servings">
             <thead><tr><th>Weight</th><th>Cal</th><th>Protein</th></tr></thead>
             <tbody>${servings.map(g =>
-              `<tr><td>${g}g</td><td class="cal-val">${fmtCal(food.cal,g)}</td><td class="pro-val">${fmtPro(food.pro,g)}</td></tr>`
+              `<tr><td>${weightLabel(g)}</td><td class="cal-val">${fmtCal(food.cal,g)}</td><td class="pro-val">${fmtPro(food.pro,g)}</td></tr>`
             ).join('')}</tbody>
           </table>
         </div>` : `<p>To add servings here, choose <strong>Highlight weights</strong> above the table, tap the weights you use in this food’s row, then select <strong>Done</strong>.</p>`}
-        <h3>Key nutrients <small>per 100g</small></h3>
+        ${label ? `<h3>Nutrition <small>per ${weightLabel(label.weight)}</small></h3>
+        <div class="nutrients"><div>Calories<strong>${label.calories} cal</strong></div>
+        <div>Protein<strong>${label.protein}g</strong></div></div>
+        ${label.estimate ? `<p>≈ ${label.estimate}. Check your package before logging.</p>` : ''}` : `
+        <h3>Key nutrients <small>per ${weightLabel(100)}</small></h3>
         <div class="nutrients">${nutrients.map(([id,value]) =>
           `<div>${nutrientInfo[id][0]}<strong>${value} ${nutrientInfo[id][1]}</strong></div>`
         ).join('')}</div>
+        `}
         <h3>Health benefits</h3>
         <p>${benefits.join(' ')}</p>
-        <small>Approximate ${food.name === 'Pickles' ? 'dill pickle' : 'raw edible'} weights · <a target="_blank" rel="noopener noreferrer" href="https://fdc.nal.usda.gov/food-details/${profile.id}/nutrients">USDA data</a></small>`;
-      foodDialog.showModal();
-      foodDialog.scrollTop = 0;
-    });
+        <small>${label ? (label.url ? `<a target="_blank" rel="noopener noreferrer" href="${label.url}">${food.name === 'Hard-boiled eggs' ? 'USDA data' : 'Product details'}</a>` : 'Package label needed for exact values.') : `Approximate ${food.name === 'Pickles' ? 'dill pickle' : 'raw edible'} weights · <a target="_blank" rel="noopener noreferrer" href="https://fdc.nal.usda.gov/food-details/${profile.id}/nutrients">USDA data</a>`}</small>`;
+    }
 
 
     function moveFood(from, to) {
@@ -815,13 +959,19 @@
     for (let g = 10; g <= 150; g += 5) grams.push(g);
 
     // One bit per 5g step from 10g to 150g keeps even a full grid under the cloud size limit.
+    const ounceWeights = Array.from({length:24}, (_,i) => (i+1) * gramsPerOz / 4);
+    const currentWeights = () => weightUnit === 'oz' ? ounceWeights : grams;
+    // Keep existing gram masks intact and save ounce selections independently.
+    const highlightId = name => weightUnit === 'oz' ? 'oz:' + name : name;
     const highlightKey = 'nutrition-table:highlights:v1';
     const markMode = document.getElementById('markMode');
     let marking = false;
     let highlights = {};
     function readHighlights(value) {
       return Object.fromEntries(Object.entries(value || {}).filter(([name, mask]) =>
-        catalog.has(name) && Number.isInteger(mask) && mask > 0 && mask < 2 ** grams.length));
+        Number.isInteger(mask) && mask > 0 && (name.startsWith('oz:')
+          ? catalog.has(name.slice(3)) && mask < 2 ** ounceWeights.length
+          : catalog.has(name) && mask < 2 ** grams.length)));
     }
     try { highlights = readHighlights(JSON.parse(localStorage.getItem(highlightKey))); }
     catch { statusLine.textContent = 'Could not load saved highlights.'; }
@@ -837,9 +987,9 @@
       const target = event.target.closest('.markTarget');
       if (!target || !marking || drag) return;
       const row = target.closest('tr');
-      const name = row.querySelector('.foodDetails').dataset.name;
+      const name = highlightId(row.querySelector('.foodDetails').dataset.name);
       const weight = target.parentElement.dataset.weight;
-      const bit = 1 << grams.indexOf(Number(weight));
+      const bit = 1 << currentWeights().indexOf(Number(weight));
       const mask = (highlights[name] || 0) ^ bit;
       if (mask) highlights[name] = mask;
       else delete highlights[name];
@@ -866,13 +1016,24 @@
       render();
     }
 
-    function fmtCal(val, g) { return Math.round(val * g / 100); }
+    function fmtCal(val, g) { return Math.round(val * g / 100 + 1e-9); }
     function fmtPro(val, g) {
-      // Scale whole hundredths of a gram before rounding to display tenths.
-      const hundredths = Math.round(val * 100);
-      const tenths = Math.round(hundredths * g / 1000);
+      const tenths = Math.round(val * g / 10 + 1e-9);
       return (tenths / 10).toFixed(1) + 'g';
     }
+
+    // The horizontal scroller is the sticky containing block. Track the
+    // viewport within it so vertical scrolling stays on the page.
+    const weightHeader = document.getElementById('thead');
+    const tableViewport = weightHeader.closest('.tab-wrap');
+    function pinWeightHeader() {
+      const offset = Math.max(0, -tableViewport.getBoundingClientRect().top);
+      weightHeader.style.top = offset + 'px';
+    }
+    window.addEventListener('scroll', pinWeightHeader, { passive:true });
+    window.addEventListener('resize', pinWeightHeader);
+    window.addEventListener('pageshow', pinWeightHeader);
+    new ResizeObserver(pinWeightHeader).observe(document.body);
 
     function render() {
       const thead = document.getElementById('thead');
@@ -880,18 +1041,18 @@
 
       let headerCols = '';
       if (mode === 'both') {
-        grams.forEach(g => {
-          headerCols += `<th colspan="2" style="text-align:center;">${g}g</th>`;
+        currentWeights().forEach(g => {
+          headerCols += `<th colspan="2" style="text-align:center;">${weightText(g)}</th>`;
         });
       } else {
-        grams.forEach(g => {
-          headerCols += `<th>${g}g</th>`;
+        currentWeights().forEach(g => {
+          headerCols += `<th>${weightText(g)}</th>`;
         });
       }
 
       let subHeader = '';
       if (mode === 'both') {
-        grams.forEach(() => {
+        currentWeights().forEach(() => {
           subHeader += `<th style="color:var(--cal);">cal</th><th style="color:var(--green);">pro</th>`;
         });
       }
@@ -906,18 +1067,18 @@
 
       let rows = '';
       foods.forEach(f => {
-        const cells = grams.map((g, index) => {
-          const marked = Boolean(highlights[f.name] & (1 << index));
+        const cells = currentWeights().map((g, index) => {
+          const marked = Boolean(highlights[highlightId(f.name)] & (1 << index));
           function cell(type, value, unit) {
             const target = marking ? `<button class="markTarget" aria-pressed="${marked}"
-              aria-label="${f.name}, ${g}g, ${value} ${unit}"></button>` : '';
-            return `<td data-weight="${g}" class="${type}-val${marked ? ' marked' : ''}">${value}${target}</td>`;
+              aria-label="${f.name}, ${weightText(g)}, ${value} ${unit}"></button>` : '';
+            return `<td data-weight="${g}" data-weight-label="${weightText(g)}" class="${type}-val${marked ? ' marked' : ''}">${value}${target}</td>`;
           }
           return (mode === 'pro' ? '' : cell('cal', fmtCal(f.cal, g), 'calories')) +
                  (mode === 'cal' ? '' : cell('pro', fmtPro(f.pro, g), 'protein'));
         }).join('');
         const controls = `<button class="grip" aria-label="Reorder ${f.name}" title="Drag or use up and down arrow keys"></button>`;
-        rows += `<tr><td class="food-col"><div class="food-row">${controls}<button type="button" class="foodDetails" data-name="${f.name}" aria-haspopup="dialog"><span class="food-icon" aria-hidden="true">${f.icon.trim()}</span><span>${f.name}</span></button></div></td>${cells}</tr>`;
+        rows += `<tr><td class="food-col"><div class="food-row">${controls}<button type="button" class="foodDetails" data-name="${f.name}" aria-haspopup="dialog"><span class="food-icon" aria-hidden="true">${f.icon.trim()}</span><span class="${f.label ? 'product' : ''}">${f.name}${f.label?.estimate ? ' ≈' : ''}</span></button></div></td>${cells}</tr>`;
       });
       tbody.innerHTML = rows;
     }
@@ -966,9 +1127,33 @@
     let revision = null;
     const dialog = document.querySelector('#cloud');
     const authTitle = document.querySelector('#authTitle');
+    const sidebar = document.querySelector('#sidebar');
+    const burger = document.querySelector('#burger');
+    burger.onclick = () => {
+      sidebar.showModal();
+      burger.setAttribute('aria-expanded','true');
+    };
+    sidebar.onclose = () => burger.setAttribute('aria-expanded','false');
+    document.querySelector('#closeMenu').onclick = () => sidebar.close();
+    sidebar.onclick = event => {
+      if (event.target === sidebar && event.clientX >= sidebar.getBoundingClientRect().right) sidebar.close();
+    };
+    const viewButtons = sidebar.querySelectorAll('nav button');
+    for (const button of viewButtons) {
+      button.onclick = () => {
+        for (const item of viewButtons) {
+          document.getElementById(item.getAttribute('aria-controls')).hidden = item !== button;
+          if (item === button) item.setAttribute('aria-current','page');
+          else item.removeAttribute('aria-current');
+        }
+        sidebar.close();
+        pinWeightHeader();
+      };
+    }
     const accountButton = document.querySelector('#accountButton');
     const accountState = document.querySelector('#accountState');
     function openAccount() {
+      if (sidebar.open) sidebar.close();
       if (!dialog.open) dialog.showModal();
       if (!account && !authForms.hidden) (login.hidden ? signupForm : login).elements.email.focus();
     }
