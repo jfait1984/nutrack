@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fruits &amp; Vegetables Nutrition</title>
+  <title>Nutrition Tracker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet">
   <style>
@@ -424,6 +424,61 @@
       #sidebar[open] { animation:slideIn .18s ease-out; }
       @keyframes slideIn { from { transform:translateX(-100%); } }
     }
+    #mealView { font:14px system-ui; }
+    .mealGrid { display:grid; grid-template-columns:minmax(0,1fr); gap:22px; align-items:start; }
+    .mealCard { background:var(--surface); border:1px solid var(--border-bright); border-radius:16px; padding:clamp(14px,3vw,24px); min-width:0; }
+    #mealView :is(input,select,button) { background:var(--surface2); color:var(--text); font:inherit; border:1px solid var(--border-bright); border-radius:8px; min-height:42px; padding:8px 10px; min-width:0; }
+    #mealView :is(button,select) { cursor:pointer; }
+    #mealView :is(button,select,input):focus-visible { outline:2px solid var(--accent); }
+    #mealView button:hover { border-color:var(--accent); }
+    #mealView input,#mealFood { width:100%; font-size:16px; }
+    #mealView label,.mealStats span { display:block; font:500 11px 'DM Mono',monospace; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:7px; }
+    .mealStats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:18px 0; }
+    .mealStats div { padding:14px; background:var(--accent-dim); border-radius:10px; color:var(--cal); }
+    .mealStats div+div { color:var(--green); background:color-mix(in srgb,var(--green) 11%,transparent); }
+    .mealStats strong { font:500 clamp(21px,3vw,30px) 'DM Mono',monospace; overflow-wrap:anywhere; }
+    .mealStats span { color:inherit; }
+    .mealRow { display:flex; gap:10px; align-items:center; padding:14px 0; border-bottom:1px solid var(--border); }
+    .mealItem { flex:1; min-width:0; display:flex; align-items:center; gap:9px; }
+    .mealItem small { display:block; color:var(--muted); margin-top:4px; }
+    .mealItem .food-icon { width:22px; font-size:19px; }
+    .mealItem svg { width:22px; height:22px; }
+    .portion { display:flex; gap:6px; }
+    #mealView .portion input { width:92px; }
+    #mealView .portion button { background:transparent; color:var(--muted); font-size:19px; border:0; }
+    #mealView #saveMeal { background:var(--accent); color:var(--bg); font-weight:700; flex:1; }
+    #mealView button:disabled { opacity:.5; cursor:default; }
+    .mealActions { display:flex; gap:8px; margin-top:18px; }
+    #mealView h2,#mealView h3 { font:700 20px Syne,system-ui; overflow-wrap:anywhere; }
+    #mealView p { line-height:1.6; margin-top:10px; }
+    #savedMeals { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:16px; margin-top:14px; align-items:start; }
+    #savedMeals .mealStats strong { font-size:21px; }
+    #savedMeals .mealStats div { padding:10px; }
+    #savedMeals .mealRow { justify-content:space-between; font-size:13px; }
+    #savedMeals .mealItem { overflow-wrap:anywhere; }
+    #savedMeals .mealItem small { font-size:12px; }
+    .itemNutrition { display:grid; gap:4px; text-align:right; font:12px 'DM Mono',monospace; color:var(--cal); }
+    .itemNutrition span:last-child { color:var(--green); }
+    @media(max-width:540px){ #mealRows .mealRow { flex-wrap:wrap; } #mealRows .mealItem { flex-basis:100%; } .portion { margin-left:31px; } .mealStats div { padding:10px; } }
+    #mealPicker { position:relative; }
+    #mealView #mealFood { display:flex; align-items:center; justify-content:space-between; }
+    #mealFood::after { content:""; width:7px; height:7px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); margin:0 5px 4px; }
+    #mealOptions { position:absolute; inset:calc(100% + 4px) 0 auto; z-index:4; background:var(--surface2); border:1px solid var(--border-bright); border-radius:10px; padding:5px; max-height:42vh; overflow:auto; box-shadow:0 10px 25px #0003; }
+    #mealOptions h3 { padding:10px; color:var(--accent); font:500 13px 'DM Mono',monospace; }
+    #mealOptions button { display:flex; align-items:center; gap:10px; text-align:left; width:100%; border:none; }
+    #mealOptions button:is(:hover,:focus-visible) { background:var(--accent-dim); }
+    #mealOptions .food-icon { width:22px; font-size:19px; }
+    #mealOptions svg { width:21px; height:21px; }
+    #mealRows .mealRow { flex-wrap:wrap; }
+    #mealRows .portion { align-items:end; margin:0; max-width:100%; gap:6px; }
+    #mealRows .portion label { margin:0; min-width:0; }
+    #mealRows .portion input, #mealRows .portion select { display:block; margin-top:5px; letter-spacing:normal; font:16px system-ui; }
+    #mealRows .portion .qty { width:62px; }
+    #mealRows .portion .unitBox { position:relative; }
+    #mealRows .portion select { appearance:none; -webkit-appearance:none; padding-right:32px; width:68px; }
+    .unitBox::after { content:""; position:absolute; right:14px; bottom:19px; width:7px; height:7px; transform:rotate(45deg); border:solid var(--text); border-width:0 1.5px 1.5px 0; pointer-events:none; }
+    #mealRows .portion button { padding:0 5px; }
+    @media(max-width:380px){ #mealRows .portion input { width:76px; } #mealRows .portion .qty { width:54px; } }
   </style>
 </head>
 <body>
@@ -496,7 +551,35 @@
     </section>
     <section id="mealView" hidden>
       <header><div class="title-block"><h1>Meal Builder</h1></div></header>
-      <p>Coming soon</p>
+      <div class="mealGrid">
+        <form class="mealCard" id="mealForm">
+          <label for="mealName">Meal name</label>
+          <input id="mealName" placeholder="e.g. Breakfast" maxlength="80">
+          <div class="mealStats" aria-live="polite" aria-atomic="true">
+            <div><span>Total calories</span><strong id="mealCal">0</strong></div>
+            <div><span>Protein</span><strong id="mealPro">0.0g</strong></div>
+          </div>
+          <label for="mealFood">Add a food</label>
+          <div id="mealPicker">
+            <button type="button" id="mealFood" aria-controls="mealOptions" aria-expanded="false">Select a food…</button>
+            <div id="mealOptions" hidden></div>
+          </div>
+          <div id="mealRows"></div>
+          <p id="mealHint">Choose a food, then enter the quantity and weight per item.</p>
+          <div class="mealActions">
+            <button id="saveMeal" disabled>Save meal</button>
+            <button type="button" id="clearMeal">Clear</button>
+          </div>
+          <p role="status" id="mealNotice"></p>
+        </form>
+        <section>
+          <h2>Saved meals</h2>
+          <p id="mealSync" role="status">Saved on this device. Sign in to sync meals.</p>
+          <button type="button" id="importMeals" hidden>Import guest meals</button>
+          <div id="savedMeals"></div>
+        </section>
+      </div>
+
     </section>
     <dialog id="foodDialog" aria-labelledby="foodTitle">
       <button id="closeFood" autofocus aria-label="Close food details">×</button>
@@ -667,14 +750,15 @@
       ["🥪", "Oroweat Keto Sandwich Thins", "57", "100", "12", "1 roll", "Each roll provides 17 g of fiber and 12 g of protein. Both can help you feel full between meals.", "https://smtlbl.app/upc/00073410957899"],
       ["🍗", "Real Good Chicken Strips", "113.4", "180", "23", "Lightly breaded", "Chicken provides complete protein to support muscle repair. The breading and seasoning contribute to the 510 mg of sodium per serving.", "https://realgoodfoods.com/products/chicken-strips"],
       ["🌭", "Jones Dairy Farm Turkey Sausage Links", "56", "90", "10", "4 links • Golden Brown", "Turkey provides protein and iron, which helps red blood cells carry oxygen. Four links contain 420 mg of sodium.", "https://www.jonesdairyfarm.com/products/golden-brown-all-natural-turkey-links/"],
+      ["🥛", "Half & Half", "30", "40", "1", "About 2 tbsp • Regular dairy half-and-half", "Half-and-half provides a little calcium and protein. Its cream content adds saturated fat, so the amount you pour matters.", "", "Generic dairy estimate"],
       ["🥚", "Hard-boiled eggs", "100", "155", "12.58", "About 2 large eggs • Weigh peeled", "Eggs supply all nine essential amino acids. The yolk contains choline, which helps build cell membranes and supports nerve signaling.", "https://fdc.nal.usda.gov/food-details/173424/nutrients"],
       ["🍨", "Breyers CarbSmart Neapolitan", "78", "100", "2", "2/3 cup • Vanilla, chocolate and strawberry", "This frozen dessert provides 4 g of fiber per serving. Sugar alcohols may cause digestive discomfort in larger portions.", "https://www.breyers.com/us/en/p/carbsmart-vanilla-chocolate-strawberry.html/00077567003270"],
       ["🍦", "Cabot Whipped Cream", "12", "30", "0", "Lightly sweetened", "A small topping adds flavor with little protein. Pair it with berries for fiber and vitamin C.", "https://cabotcreamery.com/products/whipped-cream-premium-natural-sweetened-light-can-dairy"],
       ["🥣", "Cheerios Protein Cinnamon", "37", "150", "8", "1 cup • Dry cereal, without milk", "Oats and pea protein contribute to a filling breakfast. Fortified vitamin D helps your body absorb calcium.", "https://www.cheerios.com/products/cinnamon-cheerios-protein"],
-      ["🥯", "Sola Blueberry Bagels", "85", "120", "15", "1 regular bagel • Blu-Berry", "These bagels provide protein and a substantial amount of fiber. If you’re increasing your fiber intake, start with a smaller portion and drink water.", "https://thesolacompany.com/products/blu-berry-bagels"],
+      ["🥯", "Sola Blueberry Bagels", "85", "110", "14", "1 regular bagel • Blu-Berry", "These bagels provide protein and a substantial amount of fiber. If you’re increasing your fiber intake, start with a smaller portion and drink water.", "https://thesolacompany.com/products/blu-berry-bagels"],
       ["🧀", "Lucerne Light Cream Cheese", "31", "70", "2", "2 tbsp • Reduced fat", "Cream cheese adds a little protein and calcium. A light variety typically contains less saturated fat than regular cream cheese.", "", "Estimated nutrition"],
       ["🥜", "Teddie All Natural Peanut Butter", "32", "190", "8", "2 tbsp • Smooth, salted", "Peanuts provide unsaturated fats and 3 g of fiber per serving. Vitamin E helps protect cells from oxidative damage.", "https://teddie.com/product/all-natural-smooth/"],
-      ["🍞", "Shaw’s Whole Wheat English Muffins", "57", "130", "5", "1 muffin", "Whole wheat provides fiber to support regular digestion. Pairing a muffin with eggs adds protein for a more filling breakfast.", "", "Estimated nutrition"]];
+      ["🍞", "Shaw’s Whole Wheat English Muffins", "57", "100", "6", "1 muffin", "Whole wheat provides fiber to support regular digestion. Pairing a muffin with eggs adds protein for a more filling breakfast.", ""]];
     for (const [icon,name,weight,calories,protein,portion,benefit,url,estimate] of pantry) {
       const food = {icon,name,cal:100*calories/weight,pro:100*protein/weight,
         label:{weight,calories,protein,portion,benefit,url,estimate}};
@@ -880,7 +964,7 @@
         `}
         <h3>Health benefits</h3>
         <p>${benefits.join(' ')}</p>
-        <small>${label ? (label.url ? `<a target="_blank" rel="noopener noreferrer" href="${label.url}">${food.name === 'Hard-boiled eggs' ? 'USDA data' : 'Product details'}</a>` : 'Package label needed for exact values.') : `Approximate ${food.name === 'Pickles' ? 'dill pickle' : 'raw edible'} weights · <a target="_blank" rel="noopener noreferrer" href="https://fdc.nal.usda.gov/food-details/${profile.id}/nutrients">USDA data</a>`}</small>`;
+        <small>${label ? (label.url ? `<a target="_blank" rel="noopener noreferrer" href="${label.url}">${food.name === 'Hard-boiled eggs' ? 'USDA data' : 'Product details'}</a>` : label.estimate ? 'Package label needed for exact values.' : 'Source · Package nutrition label') : `Approximate ${food.name === 'Pickles' ? 'dill pickle' : 'raw edible'} weights · <a target="_blank" rel="noopener noreferrer" href="https://fdc.nal.usda.gov/food-details/${profile.id}/nutrients">USDA data</a>`}</small>`;
     }
 
 
@@ -1148,6 +1232,7 @@
         }
         sidebar.close();
         pinWeightHeader();
+        if (!document.getElementById("mealView").hidden) mealBuilder.syncMeals();
       };
     }
     const accountButton = document.querySelector('#accountButton');
@@ -1175,6 +1260,335 @@
         /retry|unable|unsaved/i.test(status) ? 'Check sync' : 'Syncing…';
       if (accountState.textContent !== label) accountState.textContent = label;
     }).observe(syncStatus, {childList:true});
+    const mealBuilder = (() => {
+      const el = id => document.getElementById(id);
+      const select = el('mealFood');
+      const rows = el('mealRows');
+      const notice = el('mealNotice');
+      let items = [], saved = [], editing = null, key;
+      const options = el('mealOptions');
+      function toggleFoods(open) {
+        options.hidden = !open;
+        select.setAttribute('aria-expanded', String(open));
+      }
+      for (const node of picker.children) {
+        if (node.matches('h2')) {
+          const heading = document.createElement('h3');
+          heading.textContent = node.textContent;
+          options.append(heading);
+        } else if (node.matches('label')) {
+          const name = node.querySelector('input').value;
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.append(node.querySelector('.food-icon').cloneNode(true), node.lastChild.textContent);
+          button.onclick = () => { toggleFoods(false); addFood(name); };
+          options.append(button);
+        }
+      }
+      select.onclick = () => toggleFoods(options.hidden);
+      el('mealPicker').onkeydown = event => {
+        if (event.key === 'Escape') {
+          toggleFoods(false);
+          select.focus();
+        } else if (['ArrowDown','ArrowUp'].includes(event.key)) {
+          event.preventDefault();
+          toggleFoods(true);
+          const buttons = [...options.querySelectorAll('button')];
+          const i = buttons.indexOf(document.activeElement);
+          const step = event.key === 'ArrowDown' ? 1 : -1;
+          buttons[(i < 0 ? (step > 0 ? 0 : buttons.length-1) : (i+step+buttons.length)%buttons.length)].focus();
+        }
+      };
+      for (const type of ['click','focusin']) document.addEventListener(type,event => {
+        if (!el('mealPicker').contains(event.target)) toggleFoods(false);
+      });
+      const gramsOf = item => (item.qty ?? 1) * item.amount * (item.unit === 'oz' ? gramsPerOz : 1);
+      function totals(list) {
+        let cal = 0, pro = 0;
+        for (const item of list) {
+          const food = catalog.get(item.name);
+          const factor = gramsOf(item) / 100;
+          cal += food.cal * factor;
+          pro += food.pro * factor;
+        }
+        return [Math.round(cal + 1e-9), fmtPro(pro,100)];
+      }
+      function update() {
+        const validItem = item => (item.qty === undefined || (item.qty > 0 && item.qty <= 10000)) && item.amount > 0 && item.amount <= 100000;
+        const valid = items.every(validItem);
+        const [cal,pro] = totals(items.filter(validItem));
+        el('mealCal').textContent = cal;
+        el('mealPro').textContent = pro;
+        el('saveMeal').disabled = !valid || !items.length;
+        el('mealHint').hidden = items.length && valid && !items.some(i => catalog.get(i.name).label?.estimate);
+        el('mealHint').textContent = !items.length ? 'Choose a food, then enter the quantity and weight per item.' :
+          !valid ? 'Totals exclude incomplete items. Enter a positive quantity and weight.' : '≈ Includes estimated nutrition values.';
+        items.forEach((item,i) => {
+          const [c,p] = totals([item]);
+          rows.children[i].querySelector('small').textContent = validItem(item) ? c+' cal · '+p+' protein' : 'Enter a weight';
+        });
+      }
+      function itemLabel(item, detail = '') {
+        const food = catalog.get(item.name);
+        return `<div class="mealItem"><span class="food-icon" aria-hidden="true">${food.icon}</span><div>${food.name}${food.label?.estimate?' ≈':''}<small>${detail}</small></div></div>`;
+      }
+      function draw() {
+        rows.replaceChildren();
+        items.forEach((item,index) => {
+          const row = document.createElement('div');
+          row.className = 'mealRow';
+          row.innerHTML = itemLabel(item) + `<div class="portion">
+            <label>Qty<input class="qty" type="number" inputmode="decimal" required min="0" max="10000" step="any" aria-label="Quantity for ${item.name}"></label>
+            <label>Each<input class="each" type="number" inputmode="decimal" required min="0" max="100000" step="any" aria-label="Weight per item for ${item.name}"></label>
+            <label class="unitBox">Unit<select aria-label="Unit for ${item.name}"><option>g</option><option>oz</option></select></label>
+            <button type="button" aria-label="Remove ${item.name}">×</button></div>`;
+          const qty = row.querySelector('.qty');
+          qty.value = item.qty === undefined ? 1 : item.qty;
+          qty.oninput = () => {
+            item.qty = qty.valueAsNumber || 0;
+            notice.textContent = '';
+            update();
+          };
+          const input = row.querySelector('.each'), unit = row.querySelector('select');
+          input.value = item.amount ?? '';
+          unit.value = item.unit;
+          input.oninput = () => {
+            item.amount = input.value === '' ? null : input.valueAsNumber;
+            notice.textContent = '';
+            update();
+          };
+          unit.onchange = () => {
+            item.unit = unit.value;
+            update();
+          };
+          row.querySelector('button').onclick = () => { items.splice(index,1); draw(); };
+          rows.append(row);
+        });
+        el('saveMeal').textContent = editing ? 'Update meal' : 'Save meal';
+        el('clearMeal').textContent = editing ? 'Cancel' : 'Clear';
+        update();
+      }
+      function addFood(name) {
+        notice.textContent = '';
+        let index = items.findIndex(item => item.name === name);
+        if (index < 0) {
+          const egg = name === 'Hard-boiled eggs';
+          const unit = egg ? 'g' : weightUnit;
+          const serving = Number(catalog.get(name).label?.weight);
+          const amount = egg ? 50 : unit === 'oz'
+            ? (serving ? Number((serving / gramsPerOz).toFixed(2)) : 1)
+            : (serving || 100);
+          index = items.push({name, qty:1, amount, unit}) - 1;
+          draw();
+        }
+        const field = rows.children[index].querySelector(name === 'Hard-boiled eggs' ? '.qty' : '.each');
+        field.focus();
+        field.select();
+      };
+      function clear() {
+        items = [];
+        editing = null;
+        el('mealName').value = '';
+        notice.textContent = '';
+        draw();
+      }
+      el('clearMeal').onclick = clear;
+      const status = el('mealSync');
+      const guestKey = 'nutrition:meals:v1:guest';
+      const importButton = el('importMeals');
+      let owner, syncing = false, editingRevision, conflictMessage = '';
+      const validMeal = m => m && typeof m.id === 'string' && typeof m.title === 'string' &&
+        Array.isArray(m.items) && m.items.length && m.items.every(i => i && catalog.has(i.name) &&
+          ['oz','g'].includes(i.unit) && Number.isFinite(i.amount) && i.amount > 0 &&
+          (i.qty === undefined || (Number.isFinite(i.qty) && i.qty > 0)));
+      const read = k => JSON.parse(localStorage.getItem(k) || '[]');
+      const idKey = id => key + ':pending:' + id;
+      function pendingMeals() {
+        return Object.keys(localStorage).filter(k=>k.startsWith(key+':pending:')).sort()
+          .map(k=>JSON.parse(localStorage.getItem(k))).filter(Boolean);
+      }
+      function combine(remote) {
+        const byId = new Map(remote.map(m=>[m.id,m]));
+        for (const op of pendingMeals()) {
+          if (op.meal) byId.set(op.id,op.meal);
+          else byId.delete(op.id);
+        }
+        return [...byId.values()].reverse();
+      }
+      function enqueue(meal,previous) {
+        const version = crypto.randomUUID();
+        const id = meal?.id || previous.id;
+        const token = Date.now().toString().padStart(15,'0') + '-' + version;
+        const op = {token,id,base:previous?.revision,meal:meal && {...meal,revision:version}};
+        localStorage.setItem(idKey(token),JSON.stringify(op));
+        return op.meal;
+      }
+      function persist(next) {
+        try {
+          if (!owner) localStorage.setItem(key,JSON.stringify(next));
+          else {
+            const removed = saved.find(m=>!next.some(n=>n.id===m.id));
+            if (removed) enqueue(null,removed);
+            else {
+              const index = next.findIndex(m=>!saved.includes(m));
+              const meal = next[index];
+              next[index] = enqueue(meal,saved.find(m=>m.id===meal.id));
+            }
+          }
+        } catch { notice.textContent = 'Could not save changes in this browser.'; return false; }
+        saved = next;
+        showSaved();
+        if (owner) {
+          status.textContent = 'Saved on device · Syncing…';
+          syncMeals();
+        }
+        return true;
+      }
+      async function syncMeals() {
+        if (!owner || syncing) return;
+        syncing = true;
+        const table = () => client.from('nutrition_meals');
+        const mine = query => query.eq('user_id',owner);
+        try {
+          const remote = [];
+          for (let start=0; ; start+=250) {
+            const {data,error} = await mine(table().select('id,title,items,revision'))
+              .order('created_at').order('id').range(start,start+249);
+            if (error) throw error;
+            remote.push(...data);
+            if (data.length < 250) break;
+          }
+          const index = new Map(remote.map(m=>[m.id,m]));
+          for (const op of pendingMeals()) {
+            const current = index.get(op.id);
+            const done = op.meal ? current?.revision === op.meal.revision : !current;
+            if (!done && current?.revision !== op.base) {
+              // Do not silently overwrite a newer edit from another device.
+              if (op.meal && !op.legacy) {
+                const copy = {...op.meal,id:op.meal.revision,title:op.meal.title.slice(0,80)+' (copy)'};
+                const {error} = await table().insert({...copy,user_id:owner});
+                if (error && error.code!=='23505') throw error;
+                index.set(copy.id,copy);
+                conflictMessage = 'Another device changed this meal. Your edit was saved as a copy.';
+              } else if (!op.meal) conflictMessage = 'A newer version was kept. Review it before deleting.';
+            } else if (!done) {
+              let result;
+              if (!op.base) result = await table().insert({...op.meal,user_id:owner});
+              else {
+                const write = op.meal ? table().update(op.meal) : table().delete();
+                result = await mine(write).eq('id',op.id).eq('revision',op.base).select('id');
+                if (!result.data?.length) throw Error('Retry with latest version');
+              }
+              if (result.error) throw result.error;
+              if (op.meal) index.set(op.id,op.meal);
+              else index.delete(op.id);
+            }
+            localStorage.removeItem(idKey(op.token));
+          }
+          const latest = [...index.values()].filter(validMeal);
+          localStorage.setItem(key,JSON.stringify(latest));
+          const next = combine(latest);
+          if (JSON.stringify(next)!==JSON.stringify(saved)) {
+            saved = next;
+            showSaved();
+          }
+          status.textContent = pendingMeals().length ? 'Waiting to sync…' :
+            latest.length !== index.size ? 'Some foods need a newer app version.' :
+            conflictMessage || 'Meals synced to your account';
+        } catch {
+          status.textContent = 'Meals on this device · Sync unavailable, retrying…';
+        } finally { syncing = false; }
+      }
+      function load(user) {
+        owner = user?.id;
+        key = owner ? 'nutrition:meals:v2:'+owner : guestKey;
+        clear();
+        saved = [];
+        importButton.hidden = true;
+        try {
+          if (owner) {
+            status.textContent = 'Syncing meals…';
+            if (localStorage.getItem(key) === null) {
+              const old = read('nutrition:meals:v1:'+owner).filter(validMeal);
+              for (const m of old) {
+                const token = '0-'+m.id;
+                localStorage.setItem(idKey(token),JSON.stringify({token,id:m.id,legacy:true,meal:{...m,revision:m.id}}));
+              }
+              localStorage.setItem(key,'[]');
+            }
+            saved = combine(read(key).filter(validMeal));
+            setTimeout(syncMeals,0);
+            importButton.hidden = !read(guestKey).some(validMeal);
+          } else saved = read(key).filter(validMeal);
+        } catch { status.textContent = 'Could not read saved meals on this device.'; }
+        showSaved();
+      }
+      importButton.onclick = () => {
+        if (!owner || !confirm('Copy meals saved while signed out on this browser to your account?')) return;
+        const guest = read(guestKey).filter(validMeal);
+        for (const m of guest) {
+          if (!saved.some(s=>s.id===m.id) && !persist([m,...saved])) return;
+        }
+        importButton.hidden = true;
+        notice.textContent = 'Guest meals copied. Your local originals are unchanged.';
+      };
+      window.addEventListener('online',syncMeals);
+      window.addEventListener('pageshow',syncMeals);
+      document.addEventListener('visibilitychange',()=>{if (!document.hidden) syncMeals();});
+      setInterval(()=>{if (!document.hidden && !el('mealView').hidden) syncMeals();},10000);
+      function showSaved() {
+        const list = el('savedMeals');
+        list.replaceChildren();
+        for (const meal of saved) {
+          const card = document.createElement('article');
+          card.className = 'mealCard';
+          const [cal,pro] = totals(meal.items);
+          card.innerHTML = `<h3></h3><div class="mealStats"><div><span>Total calories</span><strong>${cal}</strong></div>
+            <div><span>Protein</span><strong>${pro}</strong></div></div>
+            ${meal.items.map(item => {
+              const [calories, protein] = totals([item]);
+              const amount = `${item.amount} ${item.unit}`;
+              const measure = (item.qty ?? 1) === 1 ? amount : `${item.qty} × ${amount}`;
+              return `<div class="mealRow">${itemLabel(item, measure)}
+                <div class="itemNutrition"><span>${calories} cal</span><span>${protein} protein</span></div></div>`;
+            }).join('')}
+            <div class="mealActions"><button>Edit</button><button>Delete</button></div>`;
+          card.querySelector('h3').textContent = meal.title;
+          const [edit,remove] = card.querySelectorAll('button');
+          edit.onclick = () => {
+            if ((items.length || el('mealName').value) && !confirm('Replace your current draft?')) return;
+            editing = meal.id;
+            editingRevision = meal.revision;
+            items = meal.items.map(item => ({...item}));
+            el('mealName').value = meal.title;
+            notice.textContent = '';
+            draw();
+            el('mealName').focus();
+          };
+          remove.onclick = () => {
+            if (confirm('Delete '+meal.title+'?') && persist(saved.filter(m=>m.id!==meal.id)) && editing === meal.id) clear();
+          };
+          list.append(card);
+        }
+      }
+      el('mealForm').onsubmit = event => {
+        event.preventDefault();
+        if (el('saveMeal').disabled) return;
+        const title = el('mealName').value.trim() || 'Meal '+(saved.length+1);
+        if (editing && !saved.some(m=>m.id===editing && m.revision===editingRevision)) {
+          if (!confirm('This meal changed on another device. Save your draft as a new meal?')) return;
+          editing = null;
+        }
+        const meal = {id:editing || crypto.randomUUID(),title,items};
+        if (persist(editing ? saved.map(m=>m.id===editing?meal:m) : [meal,...saved])) {
+          clear();
+          notice.textContent = title+' saved.';
+        }
+      };
+      load(null);
+      return {load,syncMeals};
+
+    })();
     const snapshot = () => ({foods: foods.map(f => f.name), theme: document.documentElement.dataset.theme, mode, highlights: {...highlights}});
     function cacheKey() { return storageKey + ':' + account.id; }
     function cache() {
@@ -1258,6 +1672,7 @@
       if (account) { location.reload(); return; }
       if (!session) return;
       account = session.user;
+      mealBuilder.load(account);
       dialog.close();
       authForms.remove();
       accountButton.classList.add('connected');
@@ -1312,7 +1727,7 @@
         syncStatus.textContent = 'Connecting…';
         try {
           const {data,error} = signup ? await client.auth.signUp({
-            ...credentials, options: {emailRedirectTo: 'https://jfait1984.github.io/fruits-vegetbales-calorie-tracking/'}
+            ...credentials, options: {emailRedirectTo: 'https://jfait1984.github.io/nutrition-tracker/'}
           }) : await client.auth.signInWithPassword(credentials);
           if (error) throw error;
           if (!data.session && signup) switchForm(signupForm, login);
