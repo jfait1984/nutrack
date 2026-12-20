@@ -215,6 +215,7 @@
       margin-top: 1.25rem;
     }
 
+    #backup { color: var(--accent); background: none; border: none; cursor: pointer; font: inherit; font-size: 12px; text-decoration: underline; }
     .note { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; }
 
     .legend { display: flex; gap: 16px; font-size: 11px; }
@@ -284,6 +285,12 @@
       body { padding: 1.5rem 1rem 3rem; }
       th, td { padding: 7px 8px; font-size: 11px; }
     }
+    #cloud { margin-top: 20px; color: var(--muted); font-size: 12px; }
+    #cloud summary { display: inline-flex; padding: 10px 0; gap: 10px; }
+    #cloud button, #cloud input { padding: 10px; margin: 4px 0; color: var(--text); background: var(--surface2); border: 1px solid var(--border-bright); border-radius: 6px; max-width: 100%; }
+    #cloud button { cursor: pointer; color: var(--accent); }
+    #cloud p { margin: 8px 0; line-height: 1.6; }
+    #syncStatus { color: var(--accent); text-transform: none; letter-spacing: normal; }
   </style>
 </head>
 <body>
@@ -322,10 +329,23 @@
 
     <div class="footer">
       <p class="note">USDA SR Legacy estimates · raw edible portions except dill pickles</p>
+      <button id="backup">Copy food list link</button>
       <div class="legend" id="legend"></div>
     </div>
+    <details id="cloud">
+      <summary>Cloud sync <span id="syncStatus" role="status">On this device</span></summary>
+      <p hidden id="setupNotice">Cloud sync is unavailable. Your list stays on this device.</p>
+      <form hidden id="login">
+        <p>Start on the device with your preferred list. Existing cloud settings take priority when you sign in.</p>
+        <input name="email" aria-label="Email" type="email" autocomplete="email" placeholder="Email" required>
+        <input name="password" aria-label="Password" type="password" autocomplete="current-password" placeholder="Password" required>
+        <button>Sign in</button> <button id="signup">Create account</button>
+      </form>
+      <span id="identity"></span> <button hidden id="logout">Sign out</button>
+      <div hidden id="conflict"><button id="useCloud">Use cloud settings</button> <button>Keep this device’s settings</button></div>
+    </details>
   </div>
-
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
   <script>
     const themeKey = 'nutrition-table:theme';
     const themes = document.querySelectorAll('#themes button');
@@ -346,6 +366,7 @@
     themes.forEach(button => {
       button.onclick = () => {
         applyTheme(button.dataset.mode);
+        if (account) return changed();
         try { localStorage.setItem(themeKey, button.dataset.mode); }
         catch { statusLine.textContent = 'Theme changes apply only to this session.'; }
       };
@@ -469,6 +490,8 @@
         const label = document.createElement('label');
         const box = document.createElement('input');
         box.type = 'checkbox';
+        box.value = food.name;
+        box.autocomplete = 'off';
         box.checked = foods.includes(food);
         box.onchange = () => {
           if (box.checked) foods.push(food);
@@ -496,10 +519,14 @@
     function saveRows(message) {
       render();
       statusLine.textContent = message;
+      if (account) return changed();
       try {
-        localStorage.setItem(storageKey, JSON.stringify(foods.map(food => food.name)));
+        const value = JSON.stringify(foods.map(food => food.name));
+        localStorage.setItem(storageKey, value);
+        if (localStorage.getItem(storageKey) !== value) throw new Error('Save failed');
+        statusLine.textContent += ' Saved in this browser.';
       } catch {
-        statusLine.textContent += ' Changes could not be saved in this browser.';
+        statusLine.textContent += ' Browser storage unavailable. Copy the food list link to keep these changes.';
       }
     }
 
@@ -582,8 +609,12 @@
 
     let mode = "cal";
 
-    function setMode(m) {
+    function setMode(m, persist = true) {
       mode = m;
+      if (persist) {
+        if (account) changed();
+        else try { localStorage.setItem(modeKey,m); } catch {}
+      }
       document.querySelectorAll('#seg button').forEach((b, i) => {
         b.classList.toggle('active', ['cal', 'pro', 'both'][i] === m);
       });
@@ -661,6 +692,192 @@
       });
       tbody.innerHTML = rows;
     }
+
+    function restoreList(value, message) {
+      if (drag || !value) return;
+      let names;
+      try { names = JSON.parse(value); } catch { return; }
+      if (!Array.isArray(names) || !names.every(name => catalog.has(name))) return;
+      foods.splice(0, foods.length, ...Array.from(new Set(names), name => catalog.get(name)));
+      for (const box of picker.querySelectorAll('input')) box.checked = names.includes(box.value);
+      render();
+      statusLine.textContent = message;
+      return true;
+    }
+
+    window.addEventListener('storage', event => {
+      if (!account && event.key === storageKey) restoreList(event.newValue, 'Food list updated from another tab.');
+    });
+
+    function openBackup() {
+      const value = new URLSearchParams(location.hash.slice(1)).get('foods');
+      if (value === null) return;
+      if (!restoreList(value, 'Opened a saved food list.')) return;
+      saveRows('Food list restored.');
+      // Consume the snapshot so refreshing cannot undo later edits.
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+
+    document.getElementById('backup').onclick = async () => {
+      const url = new URL(location.href);
+      url.hash = new URLSearchParams({foods: JSON.stringify(foods.map(food => food.name))});
+      try {
+        await navigator.clipboard.writeText(url.href);
+        statusLine.textContent = 'Link copied. It restores the current foods and order.';
+      } catch {
+        window.prompt('Copy this link to restore the current foods and order', url.href);
+      }
+    };
+    window.addEventListener('hashchange', openBackup);
+    // Only the public project URL and publishable key belong in this file.
+    const projectUrl = 'https://ysdazaeaquqmbtginkbo.supabase.co';
+    const publishableKey = 'sb_publishable_9OD9gZo8I2laruAr2KdO3w_OVPEQI8G';
+    const syncStatus = document.querySelector('#syncStatus');
+    const login = document.querySelector('#login');
+    const logout = document.querySelector('#logout');
+    const conflict = document.querySelector('#conflict');
+    const modeKey = 'nutrition-table:mode';
+    let client, account, pending, busy = false, remoteConflict;
+    let revision = null;
+    const snapshot = () => ({foods: foods.map(f => f.name), theme: document.documentElement.dataset.theme, mode});
+    function cacheKey() { return storageKey + ':' + account.id; }
+    function cache() {
+      try {
+        localStorage.setItem(cacheKey(), JSON.stringify({revision, pending, settings:snapshot()}));
+        return true;
+      } catch { return false; }
+    }
+    function applySettings(settings) {
+      if (!['light','dark','dusk'].includes(settings.theme) ||
+          !['cal','pro','both'].includes(settings.mode) ||
+          !restoreList(JSON.stringify(settings.foods), '')) throw Error('Invalid settings');
+      applyTheme(settings.theme);
+      setMode(settings.mode, false);
+    }
+    function changed() {
+      if (!account) return;
+      pending = crypto.randomUUID();
+      syncStatus.textContent = cache() ? 'Waiting to sync…' : 'Unsaved on device';
+      if (!remoteConflict) sync();
+    }
+    async function sync() {
+      if (!account || busy || drag || remoteConflict) return;
+      busy = true;
+      const user = account;
+      const table = () => client.from('nutrition_preferences');
+      try {
+        const {data:row,error} = await table().select('settings,revision').eq('user_id',user.id).maybeSingle();
+        if (error) throw error;
+        if (user !== account || drag) return;
+        if (row && row.revision === pending) {
+          revision = pending;
+          pending = null;
+        }
+        if (row && row.revision !== revision) {
+          if (pending) {
+            remoteConflict = row;
+            document.querySelector('#cloud').open = true;
+            conflict.hidden = false;
+            syncStatus.textContent = 'Both devices changed. Choose which settings to keep.';
+            return;
+          }
+          applySettings(row.settings);
+          revision = row.revision;
+        }
+        if (!row || pending) {
+          pending ||= crypto.randomUUID();
+          cache();
+          const update = {settings:snapshot(), revision:pending};
+          const query = row ? table().update(update).eq('user_id',user.id).eq('revision',revision)
+                            : table().insert({...update,user_id:user.id});
+          const result = await query.select('revision').single();
+          if (result.error) throw result.error;
+          if (user !== account) return;
+          revision = update.revision;
+          if (pending === revision) pending = null;
+        }
+        const saved = cache();
+        syncStatus.textContent = pending ? 'Saving…' : saved ? 'Synced' : 'Synced · offline storage unavailable';
+        if (pending) setTimeout(sync, 0);
+      } catch {
+        if (account === user) syncStatus.textContent = cache() ? 'On device · retrying sync' : 'Unable to save · retrying';
+      } finally { busy = false; }
+    }
+    conflict.onclick = event => {
+      if (!remoteConflict || !event.target.matches('button') || drag) return;
+      if (event.target.id === 'useCloud') {
+        applySettings(remoteConflict.settings);
+        pending = null;
+      }
+      revision = remoteConflict.revision;
+      remoteConflict = null;
+      conflict.hidden = true;
+      cache();
+      sync();
+    };
+    function sessionChanged(session) {
+      if (account && account.id === session?.user.id) return;
+      if (account) { location.reload(); return; }
+      if (!session) return;
+      account = session.user;
+      login.hidden = true;
+      logout.hidden = false;
+      document.querySelector('#identity').textContent = account.email;
+      syncStatus.textContent = 'Checking cloud…';
+      try {
+        const prior = JSON.parse(localStorage.getItem(cacheKey()));
+        if (prior) {
+          applySettings(prior.settings);
+          revision = prior.revision;
+          pending = prior.pending;
+        }
+      } catch { syncStatus.textContent = 'Checking cloud…'; }
+      setTimeout(sync, 0);
+    }
+    // Confirm on any device, then sign in where the preferred food list lives.
+    const callback = new URLSearchParams(location.hash.slice(1));
+    if (callback.has('access_token') || callback.has('error_description')) {
+      history.replaceState(null, '', location.pathname + location.search);
+      document.getElementById('cloud').open = true;
+      syncStatus.textContent = callback.get('error_description') || 'Email confirmed. Sign in on the device with your preferred list.';
+    }
+    if (projectUrl && publishableKey && window.supabase) {
+      client = window.supabase.createClient(projectUrl,publishableKey, {
+        auth:{storageKey:'nutrition-auth-v1',detectSessionInUrl:false}
+      });
+      client.auth.onAuthStateChange((event, session) => sessionChanged(session));
+      login.hidden = false;
+      login.onsubmit = async event => {
+        event.preventDefault();
+        const signup = event.submitter.id === 'signup';
+        const credentials = {email:login.elements.email.value.trim(),password:login.elements.password.value};
+        syncStatus.textContent = 'Connecting…';
+        try {
+          const {data,error} = signup ? await client.auth.signUp({
+            ...credentials, options: {emailRedirectTo: 'https://jfait1984.github.io/fruits-vegetbales-calorie-tracking/'}
+          }) : await client.auth.signInWithPassword(credentials);
+          if (error) throw error;
+          login.reset();
+          if (!data.session) syncStatus.textContent = 'Check your email to confirm, then sign in.';
+        } catch (error) { syncStatus.textContent = error.message; }
+      };
+      logout.onclick = async () => {
+        if (pending || busy) { syncStatus.textContent = 'Wait for sync before signing out.'; return; }
+        const {error} = await client.auth.signOut({scope:'local'});
+        if (error) syncStatus.textContent = error.message;
+      };
+      window.addEventListener('online',sync);
+      window.addEventListener('pageshow',sync);
+      document.addEventListener('visibilitychange',()=>{ if (!document.hidden) sync(); });
+      setInterval(()=>{ if (!document.hidden) sync(); },10000);
+    } else {
+      document.querySelector('#setupNotice').hidden = false;
+    }
+    try {
+      const previous = localStorage.getItem(modeKey);
+      if (['cal','pro','both'].includes(previous)) setMode(previous,false);
+    } catch {}
+    openBackup();
 
     renderLegend();
     render();
