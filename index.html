@@ -125,7 +125,7 @@
     }
 
     #menu { overflow: visible; display: block; flex: 1 1 0; max-width: 244px; }
-    .seg button, summary {
+    .seg button, summary, #markMode {
       background: transparent;
       border: none;
       padding: 8px 18px;
@@ -206,21 +206,15 @@
     tr:hover td { background: var(--hover, rgba(255,255,255,0.025)); }
     tr:hover td.food-col { background: var(--surface2); }
 
-    .footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 1.25rem;
+    #seg button { display:flex; align-items:center; gap:6px; }
+    .dot { width:8px; height:8px; border-radius:2px; background:var(--cal); }
+    .dot.protein { background:var(--green); }
+    .dot + .dot { margin-left:-3px; }
+    @media (max-width: 540px) {
+      #seg button { gap:3px; }
+      .dot { width:6px; height:6px; border-radius:1px; }
+      .dot + .dot { margin-left:-1px; }
     }
-
-    #backup { color: var(--accent); background: none; border: none; cursor: pointer; font: inherit; font-size: 12px; text-decoration: underline; }
-    .note { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; }
-
-    .legend { display: flex; gap: 16px; font-size: 11px; }
-    .legend span { display: flex; align-items: center; gap: 6px; color: var(--muted); }
-    .dot { width: 8px; height: 8px; border-radius: 2px; }
 
     .tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
     details { position: relative; }
@@ -235,7 +229,10 @@
     #picker h2 { font-size: 12px; padding: 10px; color: var(--accent); }
     #picker label { display: flex; align-items: center; gap: 10px; padding: 10px; cursor: pointer; font-size: 13px; }
     #picker label:hover, #picker label:focus-within { background: var(--surface2); }
-    .food-icon { display: grid; place-items: center; width: 22px; font-size: 18px; }
+    .food-row { display: flex; align-items: center; }
+    .food-row .food-icon { width: 18px; margin-right: 5px; font-size: 14px; }
+    .food-row .food-icon svg { width: 16px; height: 16px; }
+    .food-icon { flex: none; line-height: 1; display: grid; place-items: center; width: 22px; font-size: 18px; }
     .food-icon > * { margin: 0 !important; font-size: inherit !important; }
     .food-icon svg { width: 20px; height: 20px; }
     #picker input { width: 18px; height: 18px; accent-color: var(--accent); }
@@ -275,30 +272,129 @@
       #picker input { flex: none; width: 15px; height: 15px; }
       .food-icon { flex: none; width: 18px; font-size: 15px; }
       #add { min-width: 124px; padding-inline: 9px; letter-spacing: 0; }
-      #seg button { padding-inline: 5px; font-size: 11px; letter-spacing: 0; }
+      #seg button, #markMode { padding-inline: 5px; font-size: 11px; letter-spacing: 0; }
     }
     @media (max-width: 355px) {
+      .tools { gap: 4px; }
+      #add { padding-inline: 5px; }
       #add { min-width: 110px; font-size: 10px; }
-      #seg button { padding-inline: 3px; font-size: 10px; }
+      #seg button, #markMode { padding-inline: 3px; font-size: 10px; }
     }
     @media (max-width: 600px) {
       body { padding: 1.5rem 1rem 3rem; }
       th, td { padding: 7px 8px; font-size: 11px; }
     }
-    #cloud { margin-top: 20px; color: var(--muted); font-size: 12px; }
-    #cloud summary { display: inline-flex; padding: 10px 0; gap: 10px; }
-    #cloud button, #cloud input { padding: 10px; margin: 4px 0; color: var(--text); background: var(--surface2); border: 1px solid var(--border-bright); border-radius: 6px; max-width: 100%; }
-    #cloud button { cursor: pointer; color: var(--accent); }
-    #cloud p { margin: 8px 0; line-height: 1.6; }
-    #syncStatus { color: var(--accent); text-transform: none; letter-spacing: normal; }
+    .topbar { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:20px; }
+    .topbar #themes { margin:0 0 0 auto; }
+    #accountButton, #cloud button {
+      cursor:pointer; font:500 13px system-ui; color:var(--text); background:var(--surface);
+      border:1px solid var(--border-bright); border-radius:9px; padding:10px 15px;
+    }
+    #accountButton { display:flex; align-items:center; gap:9px; text-align:left; min-height:38px; padding:4px 12px; }
+    #accountButton svg { color:var(--accent); }
+    #accountButton.connected svg { color:var(--green); }
+    #accountButton:hover, #cloud button:hover { border-color:var(--accent); }
+    #accountState { display:block; color:var(--muted); font:11px system-ui; }
+    #accountState:empty { display:none; }
+    @media(max-width:480px) {
+      .topbar #themes button { padding:0 6px; font-size:10px; gap:4px; letter-spacing:0; }
+      .topbar #themes button::before { width:10px; height:10px; }
+      #accountButton { padding:4px 8px; gap:5px; font-size:12px; }
+    }
+    body:has(dialog[open]) { overflow:hidden; }
+    #cloud, #foodDialog {
+      margin:auto; width:min(400px, calc(100% - 28px)); max-height:90dvh;
+      color:var(--text); background:linear-gradient(155deg,var(--accent-dim),transparent 42%),var(--surface);
+      border:1px solid var(--border-bright); border-radius:22px; padding:clamp(20px,6vw,32px);
+      box-shadow:0 24px 90px #09051e55; font:14px/1.5 system-ui;
+    }
+    #cloud::backdrop, #foodDialog::backdrop { background:#08071699; backdrop-filter:blur(5px); }
+    #cloud #dismiss { position:absolute; top:14px; right:14px; padding:0; width:34px; height:34px; font-size:21px; border-radius:50%; }
+    #cloud h2 { font:700 26px/1.2 Syne,system-ui; margin:14px 0 8px; }
+    #cloud p, #identity { color:var(--muted); overflow-wrap:anywhere; }
+    #cloud label { display:block; margin:16px 0 6px; font-weight:600; }
+    #cloud input {
+      width:100%; padding:12px; background:var(--surface2); border:1px solid var(--border-bright);
+      border-radius:9px; font:16px system-ui; color:var(--text);
+    }
+    #cloud :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    #cloud button:not(#dismiss) { width:100%; min-height:44px; font-size:14px; margin-top:12px; }
+    #cloud button[type=submit] { color:var(--bg); background:var(--accent); margin-top:22px; font-weight:700; }
+    #cloud button[type=button] { background:transparent; color:var(--accent); border:none; margin-top:4px; }
+    #cloud button:hover { filter:brightness(1.1); }
+    #cloud #syncStatus:not(:empty) { color:var(--accent); margin-top:14px; }
+    .cloudMark { display:block; color:var(--accent); background:var(--accent-dim); border-radius:14px; padding:10px; }
+    .foodDetails {
+      display:flex; align-items:center; flex:1; min-height:40px; font:inherit; color:inherit;
+      background:none; border:0; cursor:pointer; text-align:left;
+    }
+    .foodDetails:hover, .foodDetails:focus-visible { color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
+    #foodDialog { width:min(490px,calc(100% - 24px)); padding:0; overscroll-behavior:contain; }
+    #detailBody { padding:clamp(16px,5vw,28px); }
+    #closeFood {
+      position:absolute; right:14px; top:14px; width:36px; height:36px; border-radius:50%;
+      cursor:pointer; background:var(--surface); color:var(--text); border:1px solid var(--border-bright); font-size:22px;
+    }
+    .heroIcon { width:54px; height:54px; font-size:32px; border-radius:16px; background:var(--accent-dim); }
+    .heroIcon svg { width:34px; height:34px; }
+    #foodTitle { font:700 26px/1.15 Syne,system-ui; margin:12px 0 6px; }
+    #foodDialog h3 { font:600 15px system-ui; margin:20px 0 9px; }
+    #foodDialog p, #foodDialog small { color:var(--muted); }
+    #foodDialog small { font:12px system-ui; }
+    #foodDialog p + small { display:block; margin-top:18px; }
+    #foodDialog a { color:var(--accent); }
+    .servings { border:1px solid var(--border-bright); border-radius:10px; overflow:hidden; }
+    .servings :is(th,td) { padding:9px 6px; letter-spacing:0; font-family:'DM Mono',monospace; }
+    .servings td:not([class]) { color:var(--text); }
+    .servings :is(th,td):first-child { text-align:left; white-space:normal; padding-left:10px; }
+    .nutrients { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; font-size:12px; }
+    .nutrients div { padding:10px 4px; background:var(--surface2); border-radius:9px; text-align:center; }
+    .nutrients strong { display:block; color:var(--accent); margin-top:3px; }
+    @media(max-width:380px) {
+      .servings :is(th,td) { padding:8px 3px; font-size:10px; }
+      .nutrients { font-size:11px; }
+    }
+    #markMode {
+      display:flex; align-items:center; justify-content:center; gap:8px;
+      margin-left:auto; padding:0 13px; min-height:38px; min-width:166px;
+      background:var(--surface); color:var(--text); border:1px solid var(--border-bright);
+      border-radius:6px; cursor:pointer;
+    }
+    #markMode svg { color:#e2a02a; }
+    #markMode:hover, #markMode[aria-pressed=true] { border-color:#e2a02a; }
+    #markMode[aria-pressed=true] { background:var(--accent-dim); }
+    #markHelp { font-size:12px; color:var(--muted); margin:0 0 12px; }
+    @media(max-width:770px) { #markMode { width:100%; } }
+    #tbody td[data-weight] { position:relative; }
+    #tbody td.marked {
+      background:#ffca4826; box-shadow:inset 0 0 0 1px #e6ab37;
+      font-weight:500; padding-top:14px; padding-bottom:3px;
+    }
+    #tbody td.marked::before {
+      content:attr(data-weight) 'g'; position:absolute; top:2px; right:0; left:0;
+      text-align:center; font:10px 'DM Mono',monospace; color:var(--text);
+    }
+    #tbody .markTarget {
+      position:absolute; inset:0; width:100%; height:100%; cursor:pointer;
+      border:none; background:transparent; touch-action:manipulation;
+    }
+    #tbody .markTarget:is(:hover,:focus-visible) { background:#ffca4822; outline:2px solid #e6ab37; outline-offset:-2px; }
   </style>
 </head>
 <body>
   <div class="container">
+    <div class="topbar">
+      <button id="accountButton" aria-haspopup="dialog" aria-controls="cloud">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/>
+        </svg>
+        <span><span id="accountLabel">Sign in</span><span id="accountState" role="status"></span></span>
+      </button>
     <div class="seg" id="themes" role="group" aria-label="Color theme">
-      <button data-mode="dark">Dark</button>
       <button data-mode="light">Light</button>
       <button data-mode="dusk">Dusk</button>
+      <button data-mode="dark">Dark</button>
+    </div>
     </div>
     <header>
       <div class="title-block">
@@ -312,11 +408,17 @@
         <div id="picker"></div>
       </details>
       <div class="seg" id="seg">
-        <button class="active" onclick="setMode('cal')">Calories</button>
-        <button onclick="setMode('pro')">Protein</button>
-        <button onclick="setMode('both')">Both</button>
+        <button class="active" onclick="setMode('cal')"><span class="dot" aria-hidden="true"></span>Calories</button>
+        <button onclick="setMode('pro')"><span class="dot protein" aria-hidden="true"></span>Protein</button>
+        <button onclick="setMode('both')"><span class="dot" aria-hidden="true"></span><span class="dot protein" aria-hidden="true"></span>Both</button>
       </div>
+      <button id="markMode" aria-pressed="false" aria-describedby="markHelp">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 15 16 3l5 5L9 20zM5 16l-3 5h6M13 21h9"/>
+        </svg><span>Highlight weights</span>
+      </button>
     </div>
+    <p id="markHelp" hidden>Tap a value to highlight that weight for one food. Tap again to remove it. Changes save automatically.</p>
     <p id="status" role="status"></p>
     <div class="card">
       <div class="tab-wrap">
@@ -327,23 +429,40 @@
       </div>
     </div>
 
-    <div class="footer">
-      <p class="note">USDA SR Legacy estimates · raw edible portions except dill pickles</p>
-      <button id="backup">Copy food list link</button>
-      <div class="legend" id="legend"></div>
-    </div>
-    <details id="cloud">
-      <summary>Cloud sync <span id="syncStatus" role="status">On this device</span></summary>
+    <dialog id="foodDialog" aria-labelledby="foodTitle">
+      <button id="closeFood" autofocus aria-label="Close food details">×</button>
+      <div id="detailBody"></div>
+    </dialog>
+    <dialog id="cloud" aria-labelledby="authTitle">
+      <button id="dismiss" aria-label="Close">×</button>
+      <svg class="cloudMark" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 19a5 5 0 0 1-1-9.9 7 7 0 0 1 13.7 1A4.5 4.5 0 0 1 18 19Z"/><path d="m9 13 2 2 4-5"/>
+      </svg>
+      <h2 id="authTitle">Welcome back</h2>
       <p hidden id="setupNotice">Cloud sync is unavailable. Your list stays on this device.</p>
-      <form hidden id="login">
-        <p>Start on the device with your preferred list. Existing cloud settings take priority when you sign in.</p>
-        <input name="email" aria-label="Email" type="email" autocomplete="email" placeholder="Email" required>
-        <input name="password" aria-label="Password" type="password" autocomplete="current-password" placeholder="Password" required>
-        <button>Sign in</button> <button id="signup">Create account</button>
-      </form>
-      <span id="identity"></span> <button hidden id="logout">Sign out</button>
+      <div id="authForms" hidden>
+        <p id="authHint">Sign in to sync your foods, row order and display preferences across devices.</p>
+        <form id="login" method="post" autocomplete="on">
+          <label for="username">Email</label>
+          <input id="username" name="email" aria-label="Email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Email" required>
+          <label for="password">Password</label>
+          <input id="password" name="password" aria-label="Password" type="password" autocomplete="current-password" placeholder="Password" required>
+          <button type="submit">Sign in</button>
+          <button type="button" id="showSignup">Create account</button>
+        </form>
+        <form hidden id="signup" method="post" autocomplete="on">
+          <label for="newUsername">Email</label>
+          <input id="newUsername" name="email" aria-label="Email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Email" required>
+          <label for="newPassword">New password</label>
+          <input id="newPassword" name="password" aria-label="New password" type="password" autocomplete="new-password" placeholder="New password" required>
+          <button type="submit">Create account</button>
+          <button type="button" id="showLogin">Back to sign in</button>
+        </form>
+      </div>
+      <p id="identity"></p>
+      <p id="syncStatus" role="status"></p> <button hidden id="logout">Sign out</button>
       <div hidden id="conflict"><button id="useCloud">Use cloud settings</button> <button>Keep this device’s settings</button></div>
-    </details>
+    </dialog>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
   <script>
@@ -501,7 +620,7 @@
         const icon = document.createElement('span');
         icon.className = 'food-icon';
         icon.setAttribute('aria-hidden', 'true');
-        icon.innerHTML = food.icon;
+        icon.innerHTML = food.icon.trim();
         label.append(box, icon, food.name);
         picker.append(label);
       }
@@ -526,12 +645,100 @@
         if (localStorage.getItem(storageKey) !== value) throw new Error('Save failed');
         statusLine.textContent += ' Saved in this browser.';
       } catch {
-        statusLine.textContent += ' Browser storage unavailable. Copy the food list link to keep these changes.';
+        statusLine.textContent += ' Browser storage unavailable. Changes may be lost on reload.';
       }
     }
 
     const bodyRows = document.getElementById('tbody');
     let drag = null;
+    const nutrientInfo = {"1079": ["Fiber", "g", "helps keep digestion regular"], "1090": ["Magnesium", "mg", "supports normal muscle and nerve function"], "1092": ["Potassium", "mg", "helps muscles contract and nerves send signals"], "1098": ["Copper", "mg", "helps your body use iron and build connective tissue"], "1101": ["Manganese", "mg", "helps enzymes build connective tissue and protect cells from oxidative stress"], "1106": ["Vitamin A", "µg RAE", "supports vision in low light and immune function"], "1109": ["Vitamin E", "mg", "helps protect cells from oxidative damage"], "1162": ["Vitamin C", "mg", "helps your body make collagen for wound healing and healthy gums"], "1165": ["Thiamin", "mg", "helps your body turn carbohydrates into energy"], "1166": ["Riboflavin", "mg", "helps cells release energy from food"], "1167": ["Niacin", "mg", "helps convert food into energy"], "1175": ["Vitamin B6", "mg", "helps your body process protein and make neurotransmitters"], "1185": ["Vitamin K", "µg", "supports normal blood clotting and bone health"], "1190": ["Folate", "µg DFE", "supports cell growth and red blood cell formation"], "1093": ["Sodium", "mg", ""]};
+    const profiles = {
+      "Strawberries": {"id": "167762", "description": "Bright red berries with a sweet, lightly tart bite. Slice them over oatmeal or yogurt.", "portions": [["¼ cup whole", 36], ["½ cup whole", 72], ["1 cup whole", 144]], "nutrients": {"1162": 58.8, "1101": 0.386, "1079": 2.0}, "benefit": "Slicing strawberries over iron-fortified cereal pairs the cereal’s iron with vitamin C, which helps you absorb more of it."},
+      "Blueberries": {"id": "171711", "description": "Small, juicy berries with delicate skins and a mild sweetness.", "portions": [["¼ cup", 37], ["½ cup", 74], ["1 cup", 148]], "nutrients": {"1185": 19.3, "1101": 0.336, "1162": 9.7}, "benefit": "The blue skins contain anthocyanins, plant pigments that researchers are studying for their effects on blood vessel function."},
+      "Raspberries": {"id": "167755", "description": "Soft, hollow berries with a tangy flavor and tiny edible seeds.", "portions": [["10 berries", 19], ["½ cup", 62], ["1 cup", 123]], "nutrients": {"1101": 0.67, "1162": 26.2, "1079": 6.5}, "benefit": "The tiny seeds and pulp supply fiber that adds bulk to stool and helps it move through the digestive tract."},
+      "Red grapes": {"id": "174683", "description": "Crisp table grapes with sweet flesh and thin red skins.", "portions": [["10 grapes", 49], ["½ cup", 76], ["1 cup", 151]], "nutrients": {"1098": 0.127, "1185": 14.6, "1165": 0.069}, "benefit": "The red skins contain anthocyanins and other plant compounds that you get when you eat the grapes whole."},
+      "Watermelon": {"id": "167765", "description": "A juicy melon with crisp pink flesh. The weights exclude the rind.", "portions": [["¼ cup diced", 38], ["½ cup diced", 76], ["1 cup diced", 152]], "nutrients": {"1162": 8.1, "1098": 0.042, "1106": 28.0}, "benefit": "Watermelon is about 92% water, so a bowl of cubes contributes to your daily fluid intake."},
+      "Cantaloupe": {"id": "169092", "description": "A fragrant melon with soft orange flesh and a netted rind.", "portions": [["¼ cup cubed", 40], ["½ cup cubed", 80], ["1 cup cubed", 160]], "nutrients": {"1162": 36.7, "1106": 169.0, "1092": 267.0}, "benefit": "The orange flesh contains beta-carotene, which your body converts to vitamin A to help your eyes adjust to dim light."},
+      "Kiwi": {"id": "168153", "description": "Green kiwi has tangy flesh and tiny edible black seeds.", "portions": [["1 fruit", 69], ["½ cup sliced", 90], ["1 cup sliced", 180]], "nutrients": {"1162": 92.7, "1185": 40.3, "1098": 0.13}, "benefit": "Green kiwi contains actinidin, an enzyme that helps break down proteins during digestion."},
+      "Banana": {"id": "173944", "description": "A soft, starchy fruit that grows sweeter as it ripens. Weights exclude the peel.", "portions": [["½ cup sliced", 75], ["1 medium", 118], ["1 cup sliced", 150]], "nutrients": {"1175": 0.367, "1101": 0.27, "1162": 8.7}, "benefit": "A less ripe banana contains more resistant starch, which feeds beneficial bacteria in the large intestine."},
+      "Carrots": {"id": "170393", "description": "Crunchy orange roots with an earthy sweetness that pairs well with hummus.", "portions": [["1 medium", 61], ["½ cup chopped", 64], ["1 cup chopped", 128]], "nutrients": {"1106": 835.0, "1185": 13.2, "1079": 2.8}, "benefit": "Eating carrots with a little fat, such as olive oil or hummus, helps you absorb more of their beta-carotene."},
+      "Broccoli": {"id": "170379", "description": "A green vegetable with edible branching florets and crisp stalks.", "portions": [["1 spear", 31], ["½ cup chopped", 46], ["1 cup chopped", 91]], "nutrients": {"1162": 89.2, "1185": 101.6, "1190": 63.0}, "benefit": "Pairing broccoli with lentils helps you absorb more of the lentils’ iron, which your body uses to carry oxygen in the blood."},
+      "Apple": {"id": "171688", "description": "A crisp, sweet or tart fruit. These portions include the skin and exclude the core.", "portions": [["½ cup sliced", 55], ["1 cup sliced", 109], ["1 medium", 182]], "nutrients": {"1079": 2.4, "1162": 4.6, "1098": 0.027}, "benefit": "Apples contain pectin, a soluble fiber that forms a gel in the gut and can help lower LDL cholesterol."},
+      "Avocado": {"id": "171705", "description": "A creamy fruit rich in unsaturated fat. Weights exclude the pit and skin.", "portions": [["⅓ cup cubed", 50], ["½ cup cubed", 75], ["1 cup cubed", 150]], "nutrients": {"1079": 6.7, "1098": 0.19, "1190": 81.0}, "benefit": "The unsaturated fat in avocado helps you absorb carotenoids from vegetables like tomatoes and carrots in the same meal."},
+      "Blackberries": {"id": "173946", "description": "Deep purple berries with a juicy center and crunchy seeds.", "portions": [["¼ cup", 36], ["½ cup", 72], ["1 cup", 144]], "nutrients": {"1101": 0.646, "1162": 21.0, "1079": 5.3}, "benefit": "The seeds and flesh provide a mix of fibers that add bulk to stool and feed gut bacteria."},
+      "Cherries": {"id": "171719", "description": "Sweet cherries have firm flesh around a hard pit. Portions are pitted.", "portions": [["¼ cup pitted", 39], ["½ cup pitted", 77], ["1 cup pitted", 154]], "nutrients": {"1162": 7.0, "1079": 2.1, "1098": 0.06}, "benefit": "The deep red color comes from anthocyanins, plant pigments being studied for their role in the body’s response to inflammation."},
+      "Grapefruit": {"id": "174673", "description": "Pink or red citrus with a bittersweet flavor. Grapefruit can interact with some medicines.", "portions": [["½ cup sections", 115], ["½ fruit", 123], ["1 cup sections", 230]], "nutrients": {"1162": 31.2, "1106": 58.0, "1079": 1.6}, "benefit": "Eating the membranes between segments gives you extra pectin, a soluble fiber that helps slow digestion."},
+      "Honeydew": {"id": "169911", "description": "A smooth-skinned melon with sweet, pale green flesh.", "portions": [["¼ cup diced", 43], ["½ cup diced", 85], ["1 cup diced", 170]], "nutrients": {"1162": 18.0, "1175": 0.088, "1092": 228.0}, "benefit": "Honeydew is about 90% water, so it contributes both fluid and potassium to help maintain fluid balance."},
+      "Lemon": {"id": "167746", "description": "Tart yellow citrus often used to brighten dressings. These values cover the flesh without peel.", "portions": [["1 wedge", 7], ["½ cup sections", 106], ["1 cup sections", 212]], "nutrients": {"1162": 53.0, "1079": 2.8, "1175": 0.08}, "benefit": "Squeezing lemon over beans or leafy greens can help you absorb more of their iron thanks to the juice’s vitamin C."},
+      "Mango": {"id": "169910", "description": "A tropical fruit with golden flesh and a floral aroma. Weights exclude skin and pit.", "portions": [["¼ cup pieces", 41], ["½ cup pieces", 83], ["1 cup pieces", 165]], "nutrients": {"1162": 36.4, "1098": 0.111, "1190": 43.0}, "benefit": "The orange flesh provides beta-carotene, which your body can use to maintain the protective lining of your eyes and airways."},
+      "Orange": {"id": "169097", "description": "Sweet citrus made up of juicy segments. Weights exclude the peel.", "portions": [["½ cup sections", 90], ["1 medium", 131], ["1 cup sections", 180]], "nutrients": {"1162": 53.2, "1079": 2.4, "1190": 30.0}, "benefit": "Eating the segments with some of the white pith gives you pectin, a soluble fiber that helps slow the absorption of sugars."},
+      "Peach": {"id": "169928", "description": "A yellow-fleshed stone fruit with soft, fuzzy skin. Weights exclude the pit.", "portions": [["½ cup sliced", 77], ["1 medium", 150], ["1 cup sliced", 154]], "nutrients": {"1098": 0.068, "1162": 6.6, "1079": 1.5}, "benefit": "Keeping the skin on adds fiber, which can help you feel full between meals."},
+      "Pear": {"id": "169118", "description": "A sweet fruit with a slightly grainy texture that softens as it ripens.", "portions": [["½ cup sliced", 70], ["1 cup sliced", 140], ["1 medium", 178]], "nutrients": {"1079": 3.1, "1098": 0.082, "1162": 4.3}, "benefit": "Pears contain sorbitol, a naturally occurring sugar alcohol that draws water into the bowel and can help soften stools."},
+      "Pineapple": {"id": "169124", "description": "A tropical fruit with tangy golden flesh and a firm, fibrous core.", "portions": [["¼ cup chunks", 41], ["½ cup chunks", 83], ["1 cup chunks", 165]], "nutrients": {"1162": 47.8, "1101": 0.927, "1098": 0.11}, "benefit": "Fresh pineapple contains bromelain, a group of enzymes that break proteins into smaller pieces."},
+      "Plum": {"id": "169949", "description": "A small stone fruit with tart skin and a sweet, juicy center.", "portions": [["1 fruit", 66], ["½ cup sliced", 83], ["1 cup sliced", 165]], "nutrients": {"1162": 9.5, "1098": 0.057, "1185": 6.4}, "benefit": "Plums contain sorbitol, which helps draw water into the intestine and can make stools easier to pass."},
+      "Asparagus": {"id": "168389", "description": "Tender green spears with a grassy flavor and delicate tips.", "portions": [["½ cup", 67], ["5 medium spears", 80], ["1 cup", 134]], "nutrients": {"1185": 41.6, "1098": 0.189, "1190": 52.0}, "benefit": "Asparagus contains inulin, a type of fiber that feeds beneficial bacteria in your gut."},
+      "Beets": {"id": "169145", "description": "Earthy, sweet roots that can be grated raw into salads.", "portions": [["½ cup", 68], ["1 beet (2 in)", 82], ["1 cup", 136]], "nutrients": {"1190": 109.0, "1101": 0.329, "1079": 2.8}, "benefit": "Your body can convert nitrates in beets into nitric oxide, which helps blood vessels relax and supports blood flow."},
+      "Brussels sprouts": {"id": "170383", "description": "Small, tightly layered green buds with a cabbage-like flavor.", "portions": [["¼ cup", 22], ["½ cup", 44], ["1 cup", 88]], "nutrients": {"1185": 177.0, "1162": 85.0, "1190": 61.0}, "benefit": "Gut bacteria ferment some of the fiber in sprouts into short-chain fatty acids that nourish cells lining the colon."},
+      "Cabbage": {"id": "169975", "description": "A leafy head with a crisp crunch. Thin shreds work well in slaw.", "portions": [["¼ cup shredded", 18], ["½ cup shredded", 35], ["1 cup shredded", 70]], "nutrients": {"1185": 76.0, "1162": 36.6, "1190": 43.0}, "benefit": "Cabbage adds bulk to meals, and its insoluble fiber helps stool move through the bowel."},
+      "Cauliflower": {"id": "169986", "description": "A mild vegetable made up of tightly clustered white florets.", "portions": [["¼ cup chopped", 27], ["½ cup chopped", 54], ["1 cup chopped", 107]], "nutrients": {"1162": 48.2, "1190": 57.0, "1185": 15.5}, "benefit": "Cauliflower also supplies choline, which your body uses to build cell membranes and make a chemical that carries nerve signals."},
+      "Celery": {"id": "169988", "description": "Crisp, juicy stalks with a savory flavor and a fibrous texture.", "portions": [["1 medium stalk", 40], ["½ cup chopped", 51], ["1 cup chopped", 101]], "nutrients": {"1185": 29.3, "1190": 36.0, "1079": 1.6}, "benefit": "Celery is about 95% water, so the crunchy stalks contribute to your daily fluid intake."},
+      "Corn": {"id": "169998", "description": "Yellow sweet corn has tender, starchy kernels. Weights exclude the cob.", "portions": [["½ cup kernels", 73], ["1 medium ear", 102], ["1 cup kernels", 145]], "nutrients": {"1165": 0.155, "1167": 1.77, "1190": 42.0}, "benefit": "Sweet corn contains lutein and zeaxanthin, pigments that help filter light in the part of the retina responsible for sharp central vision."},
+      "Cucumber": {"id": "168409", "description": "A crisp, refreshing vegetable with a soft seed center. Portions include the peel.", "portions": [["¼ cup sliced", 26], ["½ cup sliced", 52], ["1 cup sliced", 104]], "nutrients": {"1185": 16.4, "1098": 0.041, "1101": 0.079}, "benefit": "Cucumber is about 95% water, so adding slices to a meal contributes to your daily fluid intake."},
+      "Eggplant": {"id": "169228", "description": "A mild vegetable with spongy flesh. Weigh before cooking and count added oil separately.", "portions": [["¼ cup cubed", 21], ["½ cup cubed", 41], ["1 cup cubed", 82]], "nutrients": {"1079": 3.0, "1101": 0.232, "1098": 0.081}, "benefit": "Some of eggplant’s fiber feeds gut bacteria, which produce compounds that nourish the lining of the colon."},
+      "Green beans": {"id": "169961", "description": "Tender green pods with small edible seeds and a crisp snap.", "portions": [["¼ cup cut", 25], ["½ cup cut", 50], ["1 cup cut", 100]], "nutrients": {"1185": 43.0, "1162": 12.2, "1079": 2.7}, "benefit": "The fiber in whole green beans adds bulk to a meal and can help you feel full for longer."},
+      "Kale": {"id": "168421", "description": "A sturdy leafy green with a peppery edge. Raw leaves shrink considerably when cooked.", "portions": [["½ cup", 11], ["1 cup", 21], ["2 cups", 42]], "nutrients": {"1185": 389.6, "1162": 93.4, "1101": 0.92}, "benefit": "Kale supplies lutein and zeaxanthin, pigments that help protect the retina by filtering high-energy light."},
+      "Mushrooms": {"id": "169251", "description": "White mushrooms have a mild, savory flavor and a tender texture.", "portions": [["1 medium", 18], ["½ cup sliced", 35], ["1 cup sliced", 70]], "nutrients": {"1098": 0.318, "1166": 0.402, "1167": 3.607}, "benefit": "Mushrooms also supply selenium, which your body uses to make enzymes that regulate thyroid hormones."},
+      "Onion": {"id": "170000", "description": "A pungent, layered bulb that becomes sweeter when cooked.", "portions": [["¼ cup chopped", 40], ["½ cup chopped", 80], ["1 cup chopped", 160]], "nutrients": {"1162": 7.4, "1175": 0.12, "1079": 1.7}, "benefit": "Onions contain fructans, fibers that beneficial gut bacteria use as food."},
+      "Peas": {"id": "170419", "description": "Sweet green peas are small legumes. Portions exclude the pods.", "portions": [["¼ cup", 36], ["½ cup", 73], ["1 cup", 145]], "nutrients": {"1162": 40.0, "1165": 0.266, "1185": 24.8}, "benefit": "The combination of protein and fiber in peas can help you feel full between meals."},
+      "Pickles": {"id": "168558", "description": "Dill or kosher dill cucumbers preserved in brine. Sodium varies by brand.", "portions": [["1 small spear", 35], ["½ cup chopped", 72], ["1 cup chopped", 143]], "nutrients": {"1185": 17.3, "1166": 0.057, "1093": 809.0}, "benefit": "The brine adds sodium, which helps regulate fluid balance, but too much can raise blood pressure. If you’re watching sodium, compare labels and choose a smaller portion."},
+      "Potato": {"id": "170026", "description": "A starchy tuber. Weights include skin and refer to the potato before cooking.", "portions": [["½ cup diced", 75], ["1 cup diced", 150], ["1 medium", 213]], "nutrients": {"1162": 19.7, "1175": 0.298, "1098": 0.11}, "benefit": "Cooling a cooked potato increases its resistant starch, which feeds bacteria in the large intestine."},
+      "Red bell pepper": {"id": "170108", "description": "A ripe, crunchy pepper with sweet red flesh and no chili heat.", "portions": [["½ cup chopped", 75], ["1 medium", 119], ["1 cup chopped", 149]], "nutrients": {"1162": 127.7, "1106": 157.0, "1175": 0.291}, "benefit": "Adding raw pepper strips to a bean salad helps your body absorb more iron from the beans."},
+      "Romaine lettuce": {"id": "169247", "description": "A leafy lettuce with long green leaves and crunchy pale ribs.", "portions": [["½ cup shredded", 24], ["1 cup shredded", 47], ["2 cups", 94]], "nutrients": {"1185": 102.5, "1106": 436.0, "1190": 136.0}, "benefit": "Romaine provides beta-carotene, which your body uses to make vitamin A for healthy eyes and skin."},
+      "Spinach": {"id": "168462", "description": "A tender leafy green that packs down substantially when cooked.", "portions": [["½ cup", 15], ["1 cup", 30], ["2 cups", 60]], "nutrients": {"1185": 482.9, "1106": 469.0, "1190": 194.0}, "benefit": "Spinach contains lutein and zeaxanthin, pigments that help filter light in the retina and support central vision."},
+      "Sweet potato": {"id": "168482", "description": "A sweet, starchy root. Weigh before cooking for these estimates.", "portions": [["½ cup cubed", 67], ["1 medium (5 in)", 130], ["1 cup cubed", 133]], "nutrients": {"1106": 709.0, "1098": 0.151, "1175": 0.209}, "benefit": "A little fat with orange sweet potato helps you absorb its beta-carotene, which your body can turn into vitamin A."},
+      "Tomato": {"id": "170457", "description": "A ripe red tomato has juicy flesh and a balance of sweetness and acidity.", "portions": [["¼ cup chopped", 45], ["½ cup chopped", 90], ["1 cup chopped", 180]], "nutrients": {"1162": 13.7, "1185": 7.9, "1098": 0.059}, "benefit": "Cooking tomatoes with olive oil helps your body absorb lycopene, a red pigment that acts as an antioxidant."},
+      "Zucchini": {"id": "169291", "description": "A mild summer squash with tender flesh and edible green skin.", "portions": [["½ cup chopped", 62], ["1 cup chopped", 124], ["1 medium", 196]], "nutrients": {"1162": 17.9, "1175": 0.163, "1101": 0.177}, "benefit": "The water and fiber in zucchini add volume to a meal and can help you feel full."}
+    };
+    const foodDialog = document.querySelector('#foodDialog');
+    const detailBody = document.querySelector('#detailBody');
+    document.querySelector('#closeFood').onclick = () => foodDialog.close();
+    foodDialog.onclick = event => {
+      if (event.target === foodDialog) foodDialog.close();
+    };
+    bodyRows.addEventListener('click', event => {
+      const button = event.target.closest('.foodDetails');
+      if (!button || drag) return;
+      const food = catalog.get(button.dataset.name);
+      const profile = profiles[food.name];
+      const nutrients = Object.entries(profile.nutrients);
+      const benefits = nutrients.filter(([id]) => nutrientInfo[id][2]).slice(0,2)
+        .map(([id]) => nutrientInfo[id][0] + ' ' + nutrientInfo[id][2] + '.');
+      benefits.push(profile.benefit);
+      const servings = grams.filter((g, index) => highlights[food.name] & (1 << index));
+      detailBody.innerHTML = `
+        <div class="food-icon heroIcon" aria-hidden="true">${food.icon.trim()}</div>
+        <h2 id="foodTitle">${food.name}</h2>
+        <p>${profile.description}</p>
+        <h3>Common servings</h3>
+        ${servings.length ? `<div class="servings">
+          <table aria-label="Common servings">
+            <thead><tr><th>Weight</th><th>Cal</th><th>Protein</th></tr></thead>
+            <tbody>${servings.map(g =>
+              `<tr><td>${g}g</td><td class="cal-val">${fmtCal(food.cal,g)}</td><td class="pro-val">${fmtPro(food.pro,g)}</td></tr>`
+            ).join('')}</tbody>
+          </table>
+        </div>` : `<p>To add servings here, choose <strong>Highlight weights</strong> above the table, tap the weights you use in this food’s row, then select <strong>Done</strong>.</p>`}
+        <h3>Key nutrients <small>per 100g</small></h3>
+        <div class="nutrients">${nutrients.map(([id,value]) =>
+          `<div>${nutrientInfo[id][0]}<strong>${value} ${nutrientInfo[id][1]}</strong></div>`
+        ).join('')}</div>
+        <h3>Health benefits</h3>
+        <p>${benefits.join(' ')}</p>
+        <small>Approximate ${food.name === 'Pickles' ? 'dill pickle' : 'raw edible'} weights · <a target="_blank" rel="noopener noreferrer" href="https://fdc.nal.usda.gov/food-details/${profile.id}/nutrients">USDA data</a></small>`;
+      foodDialog.showModal();
+      foodDialog.scrollTop = 0;
+    });
+
 
     function moveFood(from, to) {
       if (from === to || to < 0 || to >= foods.length) return;
@@ -607,6 +814,44 @@
     const grams = [];
     for (let g = 10; g <= 150; g += 5) grams.push(g);
 
+    // One bit per 5g step from 10g to 150g keeps even a full grid under the cloud size limit.
+    const highlightKey = 'nutrition-table:highlights:v1';
+    const markMode = document.getElementById('markMode');
+    let marking = false;
+    let highlights = {};
+    function readHighlights(value) {
+      return Object.fromEntries(Object.entries(value || {}).filter(([name, mask]) =>
+        catalog.has(name) && Number.isInteger(mask) && mask > 0 && mask < 2 ** grams.length));
+    }
+    try { highlights = readHighlights(JSON.parse(localStorage.getItem(highlightKey))); }
+    catch { statusLine.textContent = 'Could not load saved highlights.'; }
+
+    markMode.onclick = () => {
+      marking = !marking;
+      markMode.setAttribute('aria-pressed', String(marking));
+      markMode.querySelector('span').textContent = marking ? 'Done' : 'Highlight weights';
+      document.getElementById('markHelp').hidden = !marking;
+      render();
+    };
+    bodyRows.addEventListener('click', event => {
+      const target = event.target.closest('.markTarget');
+      if (!target || !marking || drag) return;
+      const row = target.closest('tr');
+      const name = row.querySelector('.foodDetails').dataset.name;
+      const weight = target.parentElement.dataset.weight;
+      const bit = 1 << grams.indexOf(Number(weight));
+      const mask = (highlights[name] || 0) ^ bit;
+      if (mask) highlights[name] = mask;
+      else delete highlights[name];
+      const marked = Boolean(mask & bit);
+      for (const cell of row.querySelectorAll(`td[data-weight="${weight}"]`)) {
+        cell.classList.toggle('marked', marked);
+        cell.querySelector('button').setAttribute('aria-pressed', String(marked));
+      }
+      if (account) return changed();
+      try { localStorage.setItem(highlightKey, JSON.stringify(highlights)); }
+      catch { statusLine.textContent = 'Highlights could not be saved in this browser.'; }
+    });
     let mode = "cal";
 
     function setMode(m, persist = true) {
@@ -618,7 +863,6 @@
       document.querySelectorAll('#seg button').forEach((b, i) => {
         b.classList.toggle('active', ['cal', 'pro', 'both'][i] === m);
       });
-      renderLegend();
       render();
     }
 
@@ -628,17 +872,6 @@
       const hundredths = Math.round(val * 100);
       const tenths = Math.round(hundredths * g / 1000);
       return (tenths / 10).toFixed(1) + 'g';
-    }
-
-    function renderLegend() {
-      const el = document.getElementById('legend');
-      if (mode === 'cal') {
-        el.innerHTML = `<span><span class="dot" style="background:var(--cal);"></span>cal</span>`;
-      } else if (mode === 'pro') {
-        el.innerHTML = `<span><span class="dot" style="background:var(--green);"></span>protein</span>`;
-      } else {
-        el.innerHTML = `<span><span class="dot" style="background:var(--cal);"></span>cal</span><span><span class="dot" style="background:var(--green);"></span>protein</span>`;
-      }
     }
 
     function render() {
@@ -673,22 +906,18 @@
 
       let rows = '';
       foods.forEach(f => {
-        let cells = '';
-        if (mode === 'cal') {
-          grams.forEach(g => {
-            cells += `<td class="cal-val">${fmtCal(f.cal, g)}</td>`;
-          });
-        } else if (mode === 'pro') {
-          grams.forEach(g => {
-            cells += `<td class="pro-val">${fmtPro(f.pro, g)}</td>`;
-          });
-        } else {
-          grams.forEach(g => {
-            cells += `<td class="cal-val">${fmtCal(f.cal, g)}</td><td class="pro-val">${fmtPro(f.pro, g)}</td>`;
-          });
-        }
+        const cells = grams.map((g, index) => {
+          const marked = Boolean(highlights[f.name] & (1 << index));
+          function cell(type, value, unit) {
+            const target = marking ? `<button class="markTarget" aria-pressed="${marked}"
+              aria-label="${f.name}, ${g}g, ${value} ${unit}"></button>` : '';
+            return `<td data-weight="${g}" class="${type}-val${marked ? ' marked' : ''}">${value}${target}</td>`;
+          }
+          return (mode === 'pro' ? '' : cell('cal', fmtCal(f.cal, g), 'calories')) +
+                 (mode === 'cal' ? '' : cell('pro', fmtPro(f.pro, g), 'protein'));
+        }).join('');
         const controls = `<button class="grip" aria-label="Reorder ${f.name}" title="Drag or use up and down arrow keys"></button>`;
-        rows += `<tr><td class="food-col">${controls}${f.icon}${f.name}</td>${cells}</tr>`;
+        rows += `<tr><td class="food-col"><div class="food-row">${controls}<button type="button" class="foodDetails" data-name="${f.name}" aria-haspopup="dialog"><span class="food-icon" aria-hidden="true">${f.icon.trim()}</span><span>${f.name}</span></button></div></td>${cells}</tr>`;
       });
       tbody.innerHTML = rows;
     }
@@ -706,6 +935,10 @@
     }
 
     window.addEventListener('storage', event => {
+      if (!account && event.key === highlightKey) {
+        highlights = readHighlights(JSON.parse(event.newValue));
+        if (!drag) render();
+      }
       if (!account && event.key === storageKey) restoreList(event.newValue, 'Food list updated from another tab.');
     });
 
@@ -718,28 +951,46 @@
       history.replaceState(null, '', location.pathname + location.search);
     }
 
-    document.getElementById('backup').onclick = async () => {
-      const url = new URL(location.href);
-      url.hash = new URLSearchParams({foods: JSON.stringify(foods.map(food => food.name))});
-      try {
-        await navigator.clipboard.writeText(url.href);
-        statusLine.textContent = 'Link copied. It restores the current foods and order.';
-      } catch {
-        window.prompt('Copy this link to restore the current foods and order', url.href);
-      }
-    };
     window.addEventListener('hashchange', openBackup);
     // Only the public project URL and publishable key belong in this file.
     const projectUrl = 'https://ysdazaeaquqmbtginkbo.supabase.co';
     const publishableKey = 'sb_publishable_9OD9gZo8I2laruAr2KdO3w_OVPEQI8G';
     const syncStatus = document.querySelector('#syncStatus');
+    const authForms = document.querySelector('#authForms');
+    const signupForm = document.querySelector('#signup');
     const login = document.querySelector('#login');
     const logout = document.querySelector('#logout');
     const conflict = document.querySelector('#conflict');
     const modeKey = 'nutrition-table:mode';
     let client, account, pending, busy = false, remoteConflict;
     let revision = null;
-    const snapshot = () => ({foods: foods.map(f => f.name), theme: document.documentElement.dataset.theme, mode});
+    const dialog = document.querySelector('#cloud');
+    const authTitle = document.querySelector('#authTitle');
+    const accountButton = document.querySelector('#accountButton');
+    const accountState = document.querySelector('#accountState');
+    function openAccount() {
+      if (!dialog.open) dialog.showModal();
+      if (!account && !authForms.hidden) (login.hidden ? signupForm : login).elements.email.focus();
+    }
+    accountButton.onclick = openAccount;
+    document.querySelector('#dismiss').onclick = () => dialog.close();
+    dialog.addEventListener('click', event => {
+      const r = dialog.getBoundingClientRect();
+      if (event.target === dialog && (event.clientX < r.left || event.clientX > r.right ||
+          event.clientY < r.top || event.clientY > r.bottom)) dialog.close();
+    });
+    dialog.onclose = () => {
+      login.elements.password.value = '';
+      signupForm.elements.password.value = '';
+    };
+    new MutationObserver(() => {
+      if (!account) return;
+      const status = syncStatus.textContent;
+      const label = remoteConflict ? 'Review' : status === 'Synced' ? 'Synced' :
+        /retry|unable|unsaved/i.test(status) ? 'Check sync' : 'Syncing…';
+      if (accountState.textContent !== label) accountState.textContent = label;
+    }).observe(syncStatus, {childList:true});
+    const snapshot = () => ({foods: foods.map(f => f.name), theme: document.documentElement.dataset.theme, mode, highlights: {...highlights}});
     function cacheKey() { return storageKey + ':' + account.id; }
     function cache() {
       try {
@@ -751,6 +1002,7 @@
       if (!['light','dark','dusk'].includes(settings.theme) ||
           !['cal','pro','both'].includes(settings.mode) ||
           !restoreList(JSON.stringify(settings.foods), '')) throw Error('Invalid settings');
+      highlights = readHighlights(settings.highlights);
       applyTheme(settings.theme);
       setMode(settings.mode, false);
     }
@@ -776,7 +1028,7 @@
         if (row && row.revision !== revision) {
           if (pending) {
             remoteConflict = row;
-            document.querySelector('#cloud').open = true;
+            openAccount();
             conflict.hidden = false;
             syncStatus.textContent = 'Both devices changed. Choose which settings to keep.';
             return;
@@ -812,6 +1064,7 @@
       revision = remoteConflict.revision;
       remoteConflict = null;
       conflict.hidden = true;
+      dialog.close();
       cache();
       sync();
     };
@@ -820,7 +1073,11 @@
       if (account) { location.reload(); return; }
       if (!session) return;
       account = session.user;
-      login.hidden = true;
+      dialog.close();
+      authForms.remove();
+      accountButton.classList.add('connected');
+      document.querySelector('#accountLabel').textContent = 'Signed in';
+      authTitle.textContent = 'Your account';
       logout.hidden = false;
       document.querySelector('#identity').textContent = account.email;
       syncStatus.textContent = 'Checking cloud…';
@@ -838,7 +1095,7 @@
     const callback = new URLSearchParams(location.hash.slice(1));
     if (callback.has('access_token') || callback.has('error_description')) {
       history.replaceState(null, '', location.pathname + location.search);
-      document.getElementById('cloud').open = true;
+      openAccount();
       syncStatus.textContent = callback.get('error_description') || 'Email confirmed. Sign in on the device with your preferred list.';
     }
     if (projectUrl && publishableKey && window.supabase) {
@@ -846,18 +1103,34 @@
         auth:{storageKey:'nutrition-auth-v1',detectSessionInUrl:false}
       });
       client.auth.onAuthStateChange((event, session) => sessionChanged(session));
-      login.hidden = false;
-      login.onsubmit = async event => {
+      function switchForm(from, to) {
+        const creating = to === signupForm;
+        authTitle.textContent = creating ? 'Create account' : 'Welcome back';
+        document.querySelector('#authHint').textContent = creating
+          ? 'Start on the device with your preferred food list. We’ll email you a confirmation link.'
+          : 'Sign in to sync your foods, row order and display preferences across devices.';
+        syncStatus.textContent = '';
+        from.hidden = true;
+        to.elements.email.value = from.elements.email.value;
+        from.elements.password.value = '';
+        to.hidden = false;
+        to.elements.email.focus();
+      }
+      document.querySelector('#showSignup').onclick = () => switchForm(login, signupForm);
+      document.querySelector('#showLogin').onclick = () => switchForm(signupForm, login);
+      authForms.hidden = false;
+      login.onsubmit = signupForm.onsubmit = async event => {
         event.preventDefault();
-        const signup = event.submitter.id === 'signup';
-        const credentials = {email:login.elements.email.value.trim(),password:login.elements.password.value};
+        const form = event.currentTarget;
+        const signup = form === signupForm;
+        const credentials = {email:form.elements.email.value.trim(),password:form.elements.password.value};
         syncStatus.textContent = 'Connecting…';
         try {
           const {data,error} = signup ? await client.auth.signUp({
             ...credentials, options: {emailRedirectTo: 'https://jfait1984.github.io/fruits-vegetbales-calorie-tracking/'}
           }) : await client.auth.signInWithPassword(credentials);
           if (error) throw error;
-          login.reset();
+          if (!data.session && signup) switchForm(signupForm, login);
           if (!data.session) syncStatus.textContent = 'Check your email to confirm, then sign in.';
         } catch (error) { syncStatus.textContent = error.message; }
       };
@@ -879,7 +1152,6 @@
     } catch {}
     openBackup();
 
-    renderLegend();
     render();
   </script>
 </body>
