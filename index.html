@@ -583,6 +583,18 @@
       #dailyMini.pinned { animation:pinTotals .2s ease-out; }
       @keyframes pinTotals { from { opacity:0; transform:translateY(-12px); } }
     }
+      .nuBrand { display:flex; align-items:center; gap:7px; font:700 26px/1 Syne,system-ui,sans-serif; letter-spacing:-.045em; white-space:nowrap; margin-right:auto; }
+    .nuBrand svg { width:1.25em; height:1.25em; }
+    .nuBrand span span { color:var(--accent); }
+    @media(max-width:600px) {
+      .topbar { gap:7px; }
+      .nuBrand { font-size:18px; gap:4px; }
+    }
+    @media(max-width:380px) {
+      .topbar #themes button::before { display:none; }
+      .topbar #themes button { padding-inline:5px; }
+      .nuBrand { font-size:16px; }
+    }
   </style>
 </head>
 <body>
@@ -609,6 +621,14 @@
           <button aria-controls="dailyView"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 12h1m3 0h1m3 0h.1M8 17h1m3 0h1m3 0h.1"/></svg>Daily Calculator</button>
         </nav>
       </dialog>
+      <div class="nuBrand">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M17 5a14 14 0 1 0 14 15" fill="none" stroke="var(--cal)" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="M14 21C14 10 22 4 34 3c-1 12-7 19-17 19l10-12-13 11Z" fill="var(--green)"/>
+          <path d="m10 25 7-7" stroke="var(--green)" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <span>Nu<span>Track</span></span>
+      </div>
     <div class="seg" id="themes" role="group" aria-label="Color theme">
       <button data-mode="light">Light</button>
       <button data-mode="dusk">Dusk</button>
@@ -618,7 +638,7 @@
     <section id="tableView">
     <header>
       <div class="title-block">
-        <h1>Nutrition Tracker</h1>
+        <h1>Nutrition Table</h1>
       </div>
     </header>
 
@@ -2297,5 +2317,5 @@
 
     render();
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d3a38f6ab84b49',t:'MTc5NzgyMjA1MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d3a38f6ab84b49',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d3b5240f668ebf',t:'MTc5NzgyMjc3MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d3b5240f668ebf',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
