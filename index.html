@@ -785,6 +785,14 @@
         </form>
       </div>
       <p id="identity"></p>
+      <details hidden id="watchSetup" style="margin:16px 0">
+        <summary style="cursor:pointer">Apple Watch shortcut</summary>
+        <p>One key gives read-only access to your daily totals and goals. Generating a new key replaces the previous one and sets your current time zone.</p>
+        <button type="button" id="watchNew">Generate key</button>
+        <button type="button" id="watchRemove">Revoke key</button>
+        <p id="watchNotice" role="status"></p>
+        <input hidden id="watchValue" readonly aria-label="Private Watch key" style="width:100%" onclick="this.select()">
+      </details>
       <p id="syncStatus" role="status"></p> <button hidden id="logout">Sign out</button>
       <div hidden id="conflict"><button id="useCloud">Use cloud settings</button> <button>Keep this device’s settings</button></div>
     </dialog>
@@ -2248,6 +2256,28 @@
       document.querySelector('#accountLabel').textContent = 'Signed in';
       authTitle.textContent = 'Your account';
       logout.hidden = false;
+      document.getElementById('watchSetup').hidden=false;
+      const generate=document.getElementById('watchNew'), revoke=document.getElementById('watchRemove');
+      const field=document.getElementById('watchValue'), note=document.getElementById('watchNotice');
+      function hideKey(){field.value='';field.hidden=true;note.textContent=''}
+      dialog.addEventListener('close',hideKey);
+      generate.onclick=revoke.onclick=async e=>{
+        const create=e.currentTarget===generate;
+        if(!confirm(create?'Replace any existing Watch key?':'Disable your Watch shortcut?'))return;
+        hideKey();
+        generate.disabled=revoke.disabled=true;
+        try{
+          const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+          const key=hex(crypto.getRandomValues(new Uint8Array(32)));
+          const token_hash=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))));
+          const table=client.from('nutrition_watch_keys');
+          const {error}=await (create?table.upsert({user_id:account.id,token_hash,zone:Intl.DateTimeFormat().resolvedOptions().timeZone}):table.delete().eq('user_id',account.id));
+          if(error)throw error;
+          if(create && dialog.open){field.value=key;field.hidden=false;field.focus();field.select()}
+          note.textContent=create?'Copy this private key before closing. Keep it out of shared shortcuts.':'Watch key revoked.';
+        }catch{note.textContent='Could not update Watch access. Check your connection and try again.'}
+        finally{generate.disabled=revoke.disabled=false}
+      };
       document.querySelector('#identity').textContent = account.email;
       syncStatus.textContent = 'Checking cloud…';
       try {
@@ -2341,5 +2371,5 @@
 
     render();
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d7ce4c8cb86492',t:'MTc5Nzg2NTc0NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d7ce4c8cb86492',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
