@@ -600,6 +600,9 @@
       .nuBrand { font-size:16px; }
     }
       #dailyView #refreshWidget { font-size:12px; margin-top:8px; color:var(--accent); }
+  #mealRows .portion label:has(input[placeholder="0"]){width:100px}
+    .dayLine:has(input[placeholder="0"]){grid-template-columns:minmax(0,1fr) 100px 100px 42px}
+    @media(max-width:620px){.dayLine:has(input[placeholder="0"]){grid-template-columns:1fr 1fr 40px}.dayLine:has(input[placeholder="0"]) .mealItem{grid-column:1/-1}}
   </style>
 </head>
 <body>
@@ -695,7 +698,7 @@
             <div id="mealOptions" hidden></div>
           </div>
           <div id="mealRows"></div>
-          <p id="mealHint">Choose a food and enter its weight.</p>
+          <p id="mealHint">Choose a food or enter calories and protein with Miscellaneous.</p>
           <div class="mealActions">
             <button id="saveMeal" disabled>Save meal</button>
             <button type="button" id="clearMeal">Clear</button>
@@ -1451,7 +1454,30 @@
     const totalWeight = item => item.qty == null ? item.amount : +(item.amount * item.qty).toPrecision(14);
     const convertWeight = (item,unit) => +(totalWeight(item)*(unit==='g'?gramsPerOz:1/gramsPerOz)).toPrecision(14);
     const displayWeight = n => n == null ? '' : +n.toFixed(4) || n;
-    const weightOnly = item => ({name:item.name, amount:totalWeight(item), unit:item.unit});
+    const misc = 'Miscellaneous';
+    const manual = i => i.name === misc;
+    const validManual = i => [i.cal,i.pro].every(v=>Number.isFinite(v) && v>=0 && v<=100000);
+    function manualFields(container,item,commit){
+      const box=container.querySelector('.portion') || container;
+      box.querySelectorAll('label').forEach(l=>l.remove());
+      for(const [key,title] of [['cal','Calories'],['pro','Protein (g)']]){
+        const label=document.createElement('label');
+        label.textContent=title;
+        label.style.letterSpacing='normal';
+        const input=document.createElement('input');
+        Object.assign(input,{type:'number',min:'0',max:'100000',step:'any',inputMode:'decimal',placeholder:'0',value:item[key]||''});
+        input.oninput=()=>{
+          const v=input.validity.badInput?NaN:input.value===''?0:input.valueAsNumber;
+          if(!validManual({...item,[key]:v})){input.setAttribute('aria-invalid','true');return}
+          input.removeAttribute('aria-invalid');
+          commit({[key]:v});
+        };
+        input.onblur=()=>{input.value=item[key]||'';input.removeAttribute('aria-invalid')};
+        label.append(input);
+        box.insertBefore(label,box.querySelector('button'));
+      }
+    }
+    const weightOnly = item => manual(item)?{name:misc,cal:item.cal,pro:item.pro}:({name:item.name, amount:totalWeight(item), unit:item.unit});
     const mealBuilder = (() => {
       const el = id => document.getElementById(id);
       const rows = el('mealRows');
@@ -1486,6 +1512,11 @@
       function foodPicker(prefix,onChoose) {
         const toggleFoods=bindPicker(prefix,el(prefix+'Food'));
         const options=el(prefix+'Options');
+        const custom=document.createElement('button');
+        custom.type='button';
+        custom.innerHTML='<span class="food-icon">✏️</span>Miscellaneous';
+        custom.onclick=()=>{toggleFoods(false);onChoose(misc)};
+        options.append(custom);
         for (const node of picker.children) {
           if (node.matches('h2')) {
             const heading = document.createElement('h3');
@@ -1506,6 +1537,7 @@
       function totals(list) {
         let cal = 0, pro = 0;
         for (const item of list) {
+          if(manual(item)){cal+=item.cal;pro+=item.pro;continue}
           const food = catalog.get(item.name);
           const factor = gramsOf(item) / 100;
           cal += food.cal * factor;
@@ -1514,14 +1546,14 @@
         return [Math.round(cal + 1e-9), fmtPro(pro,100)];
       }
       function update() {
-        const validItem = item => item.amount > 0 && item.amount <= 100000;
+        const validItem = item => manual(item)?validManual(item):item.amount > 0 && item.amount <= 100000;
         const valid = items.every(validItem);
         const [cal,pro] = totals(items.filter(validItem));
         el('mealCal').textContent = cal;
         el('mealPro').textContent = pro;
         el('saveMeal').disabled = !valid || !items.length;
-        el('mealHint').hidden = items.length && valid && !items.some(i => catalog.get(i.name).label?.estimate);
-        el('mealHint').textContent = !items.length ? 'Choose a food and enter its weight.' :
+        el('mealHint').hidden = items.length && valid && !items.some(i => catalog.get(i.name)?.label?.estimate);
+        el('mealHint').textContent = !items.length ? 'Choose a food or enter calories and protein with Miscellaneous.' :
           !valid ? 'Totals exclude incomplete items. Enter a positive weight.' : '≈ Includes estimated nutrition values.';
         items.forEach((item,i) => {
           const [c,p] = totals([item]);
@@ -1529,7 +1561,7 @@
         });
       }
       function itemLabel(item, detail = '') {
-        const food = catalog.get(item.name);
+        const food = manual(item)?{name:misc,icon:"✏️"}:catalog.get(item.name);
         return `<div class="mealItem"><span class="food-icon" aria-hidden="true">${food.icon}</span><div>${food.name}${food.label?.estimate?' ≈':''}<small>${detail}</small></div></div>`;
       }
       function draw() {
@@ -1541,6 +1573,7 @@
             <label>WEIGHT<input class="weight" type="number" inputmode="decimal" required min="0" max="100000" step="any" aria-label="Weight for ${item.name}"></label>
             <label class="unitBox">Unit<select aria-label="Unit for ${item.name}"><option>g</option><option>oz</option></select></label>
             <button type="button" aria-label="Remove ${item.name}">×</button></div>`;
+          if(manual(item)) manualFields(row,item,patch=>{Object.assign(item,patch);update()}); else {
           const input = row.querySelector('.weight'), unit = row.querySelector('select');
           input.value = displayWeight(item.amount);
           unit.value = item.unit;
@@ -1557,6 +1590,7 @@
             item.unit = unit.value;
             update();
           };
+          }
           row.querySelector('button').onclick = () => { items.splice(index,1); draw(); };
           rows.append(row);
         });
@@ -1568,11 +1602,12 @@
         notice.textContent = '';
         items.push(defaultItem(name));
         draw();
-        const field = rows.lastElementChild.querySelector('.weight');
+        const field = rows.lastElementChild.querySelector('input');
         field.focus();
         field.select();
       };
       function defaultItem(name) {
+          if(name===misc)return {name,cal:0,pro:0};
           const egg = name === 'Hard-boiled eggs';
           const unit = egg ? 'g' : weightUnit;
           const serving = Number(catalog.get(name).label?.weight);
@@ -1595,7 +1630,7 @@
       let mealOrder = [];
       let owner, syncing = false, editingRevision, conflictMessage = '';
       const validMeal = m => m && typeof m.id === 'string' && typeof m.title === 'string' &&
-        Array.isArray(m.items) && m.items.length && m.items.every(i => i && catalog.has(i.name) &&
+        Array.isArray(m.items) && m.items.length && m.items.every(i => i && manual(i) ? validManual(i) : i && catalog.has(i.name) &&
           ['oz','g'].includes(i.unit) && Number.isFinite(i.amount) && i.amount > 0 &&
           (i.qty === undefined || (Number.isFinite(i.qty) && i.qty > 0)));
       const read = k => JSON.parse(localStorage.getItem(k) || '[]');
@@ -1823,7 +1858,7 @@
             <div class="mealDetails" hidden>
             ${meal.items.map(item => {
               const [calories, protein] = totals([item]);
-              const measure = `${displayWeight(totalWeight(item))} ${item.unit}`;
+              const measure = manual(item) ? "" : `${displayWeight(totalWeight(item))} ${item.unit}`;
               return `<div class="mealRow">${itemLabel(item, measure)}
                 <div class="itemNutrition"><span>${calories} cal</span><span>${protein} protein</span></div></div>`;
             }).join('')}
@@ -1953,7 +1988,7 @@
         try {
           const {data,error}=await table().select('*').eq('user_id',user_id).maybeSingle();
           if (error) throw error;
-          if (data?.day===dayKey() && Object.values(data.entries).some(entry=>!Array.isArray(entry.items) || entry.items.some(item=>!catalog.has(item.name)))) throw Error('Unknown food');
+          if (data?.day===dayKey() && Object.values(data.entries).some(entry=>!Array.isArray(entry.items) || entry.items.some(item=>manual(item)?!validManual(item):!catalog.has(item.name)))) throw Error('Unknown food');
           const day=dayKey();
           if (state.day!==day) { tick(); return; }
           if (data?.day>day) throw Error('Clock mismatch');
@@ -2128,6 +2163,7 @@
             line.innerHTML=mealBuilder.itemLabel(item,'')+
               '<label>WEIGHT<input type="number" inputmode="decimal" min="0" step="any"></label><label class="unitBox">Unit<select><option>g</option><option>oz</option></select></label><button>×</button>';
             const base={id,uid:item.uid};
+            if(manual(item)) manualFields(line,item,patch=>change({...base,patch},false)); else {
             const amount=line.querySelector('input');
             amount.value=displayWeight(totalWeight(item));
             amount.oninput=()=>{
@@ -2145,6 +2181,7 @@
               amount.value=displayWeight(value);
               change({...base,patch:{unit:unit.value,amount:value},weightOnly:true},false);
             };
+            }
             line.querySelector('button').setAttribute('aria-label','Remove '+item.name);
             line.querySelector('button').onclick=()=>change(base);
             card.append(line);
@@ -2371,5 +2408,5 @@
 
     render();
   </script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d9357789514ce6',t:'MTc5Nzg4MDQ1Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d9357789514ce6',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
