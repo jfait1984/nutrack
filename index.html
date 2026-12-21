@@ -496,12 +496,11 @@
     #mealRows .portion { align-items:end; margin:0; max-width:100%; gap:6px; }
     #mealRows .portion label { margin:0; min-width:0; }
     #mealRows .portion input, #mealRows .portion select { display:block; margin-top:5px; letter-spacing:normal; font:16px system-ui; }
-    #mealRows .portion .qty { width:62px; }
-    #mealRows .portion .unitBox { position:relative; }
-    #mealRows .portion select { appearance:none; -webkit-appearance:none; padding-right:32px; width:68px; }
+    .unitBox { position:relative; }
+    #mealRows .portion select { width:78px; }
     .unitBox::after { content:""; position:absolute; right:14px; bottom:19px; width:7px; height:7px; transform:rotate(45deg); border:solid var(--text); border-width:0 1.5px 1.5px 0; pointer-events:none; }
     #mealRows .portion button { padding:0 5px; }
-    @media(max-width:380px){ #mealRows .portion input { width:76px; } #mealRows .portion .qty { width:54px; } }
+    @media(max-width:380px){ #mealRows .portion input { width:76px; } }
       @media (min-width:1024px) {
       body { padding-left:calc(232px + 1.5rem); }
       #sidebar[open] { width:232px; padding:3rem 16px; animation:none; box-shadow:none; overflow:auto; z-index:30; }
@@ -544,17 +543,39 @@
     .dayHead h2 { font:700 21px Syne,sans-serif; }
     #dayList .dayHead { margin:0 0 12px; overflow-wrap:anywhere; }
     #dayList article { margin-top:14px; }
-    .dayLine { display:grid; grid-template-columns:minmax(0,1fr) 80px 100px 78px 42px; align-items:end; gap:9px; }
+    .dayLine { display:grid; grid-template-columns:minmax(0,1fr) 100px 78px 42px; align-items:end; gap:9px; }
     .dayLine+.dayLine { margin-top:14px; padding-top:14px; border-top:1px solid var(--border); }
     .dayLine .mealItem { align-self:center; font-size:14px; overflow-wrap:anywhere; }
     #dailyView .dayLine small { display:block; margin-top:3px; }
     @media(max-width:720px) {
-      .dayLine { grid-template-columns:1fr 1.3fr 65px 40px; gap:6px; }
+      .dayLine { grid-template-columns:1fr 78px 40px; gap:6px; }
       .dayLine .mealItem { grid-column:1/-1; }
       #dailyView :is(input,select) { font-size:16px; padding:6px; }
       #dailyView .mealCard { padding:12px; }
     }
-</style>
+    #dailyView .dayLine label { font:500 11px 'DM Mono',monospace; letter-spacing:.08em; text-transform:uppercase; }
+    #dailyView .dayLine :is(input,select), #mealRows .portion :is(input,select) {
+      display:block; margin:5px 0 0; height:42px; padding:8px 10px; box-sizing:border-box;
+      font:16px system-ui; letter-spacing:normal; text-transform:none; border-radius:8px;
+    }
+    #dailyView .dayLine select, #mealRows .portion select {
+      appearance:none; -webkit-appearance:none; padding-right:32px; cursor:pointer;
+    }
+      .dailyDock { position:sticky; top:0; height:0; z-index:12; pointer-events:none; }
+    #dailyMini { display:grid; grid-template-columns:1fr 1fr; background:var(--surface); border:1px solid var(--border-bright); border-radius:0 0 16px 16px; box-shadow:0 8px 20px #0002; padding:10px 0; opacity:0; transform:translateY(-100%); visibility:hidden; }
+    #dailyMini.pinned { opacity:1; transform:none; visibility:visible; pointer-events:auto; }
+    #dailyMini > div { display:flex; align-items:center; justify-content:center; gap:clamp(6px,1vw,14px); color:var(--cal); min-width:0; }
+    #dailyMini > div+div { border-left:1px solid var(--border-bright); color:var(--green); }
+    #dailyMini svg { width:clamp(32px,10vw,52px); flex:none; transform:rotate(-90deg); }
+    #dailyMini circle { fill:none; stroke-width:12; }
+    #dailyMini strong { display:block; font:500 clamp(13px,3.6vw,19px) 'DM Mono',monospace; overflow-wrap:anywhere; }
+    #dailyView #dailyMini small { display:block; margin:2px 0 0; font-size:clamp(10px,2.8vw,12px); line-height:1.3; }
+    #dailyView :is(input,select,button) { scroll-margin-top:86px; }
+    @media(prefers-reduced-motion:no-preference) {
+      #dailyMini.pinned { animation:pinTotals .2s ease-out; }
+      @keyframes pinTotals { from { opacity:0; transform:translateY(-12px); } }
+    }
+  </style>
 </head>
 <body>
   <div class="container">
@@ -641,7 +662,7 @@
             <div id="mealOptions" hidden></div>
           </div>
           <div id="mealRows"></div>
-          <p id="mealHint">Choose a food, then enter the quantity and weight per item.</p>
+          <p id="mealHint">Choose a food and enter its weight.</p>
           <div class="mealActions">
             <button id="saveMeal" disabled>Save meal</button>
             <button type="button" id="clearMeal">Clear</button>
@@ -658,6 +679,7 @@
 
     </section>
     <section id="dailyView" hidden>
+      <div class="dailyDock" aria-hidden="true"><div id="dailyMini"></div></div>
       <header><div class="title-block"><h1>Daily Calculator</h1></div></header>
       <div class="mealCard">
         <h2 id="today"></h2>
@@ -1383,6 +1405,11 @@
         /retry|unable|unsaved/i.test(status) ? 'Check sync' : 'Syncing…';
       if (accountState.textContent !== label) accountState.textContent = label;
     }).observe(syncStatus, {childList:true});
+    // Older saved meals and daily logs stored the weight per unit.
+    const totalWeight = item => item.qty == null ? item.amount : +(item.amount * item.qty).toPrecision(14);
+    const convertWeight = (item,unit) => +(totalWeight(item)*(unit==='g'?gramsPerOz:1/gramsPerOz)).toPrecision(14);
+    const displayWeight = n => n == null ? '' : +n.toFixed(4) || n;
+    const weightOnly = item => ({name:item.name, amount:totalWeight(item), unit:item.unit});
     const mealBuilder = (() => {
       const el = id => document.getElementById(id);
       const rows = el('mealRows');
@@ -1433,7 +1460,7 @@
         }
       }
       foodPicker('meal',name=>addFood(name));
-      const gramsOf = item => (item.qty ?? 1) * item.amount * (item.unit === 'oz' ? gramsPerOz : 1);
+      const gramsOf = item => totalWeight(item) * (item.unit === 'oz' ? gramsPerOz : 1);
       function totals(list) {
         let cal = 0, pro = 0;
         for (const item of list) {
@@ -1445,15 +1472,15 @@
         return [Math.round(cal + 1e-9), fmtPro(pro,100)];
       }
       function update() {
-        const validItem = item => (item.qty === undefined || (item.qty > 0 && item.qty <= 10000)) && item.amount > 0 && item.amount <= 100000;
+        const validItem = item => item.amount > 0 && item.amount <= 100000;
         const valid = items.every(validItem);
         const [cal,pro] = totals(items.filter(validItem));
         el('mealCal').textContent = cal;
         el('mealPro').textContent = pro;
         el('saveMeal').disabled = !valid || !items.length;
         el('mealHint').hidden = items.length && valid && !items.some(i => catalog.get(i.name).label?.estimate);
-        el('mealHint').textContent = !items.length ? 'Choose a food, then enter the quantity and weight per item.' :
-          !valid ? 'Totals exclude incomplete items. Enter a positive quantity and weight.' : '≈ Includes estimated nutrition values.';
+        el('mealHint').textContent = !items.length ? 'Choose a food and enter its weight.' :
+          !valid ? 'Totals exclude incomplete items. Enter a positive weight.' : '≈ Includes estimated nutrition values.';
         items.forEach((item,i) => {
           const [c,p] = totals([item]);
           rows.children[i].querySelector('small').textContent = validItem(item) ? c+' cal · '+p+' protein' : 'Enter a weight';
@@ -1469,19 +1496,11 @@
           const row = document.createElement('div');
           row.className = 'mealRow';
           row.innerHTML = itemLabel(item) + `<div class="portion">
-            <label>Qty<input class="qty" type="number" inputmode="decimal" required min="0" max="10000" step="any" aria-label="Quantity for ${item.name}"></label>
-            <label>Each<input class="each" type="number" inputmode="decimal" required min="0" max="100000" step="any" aria-label="Weight per item for ${item.name}"></label>
+            <label>WEIGHT<input class="weight" type="number" inputmode="decimal" required min="0" max="100000" step="any" aria-label="Weight for ${item.name}"></label>
             <label class="unitBox">Unit<select aria-label="Unit for ${item.name}"><option>g</option><option>oz</option></select></label>
             <button type="button" aria-label="Remove ${item.name}">×</button></div>`;
-          const qty = row.querySelector('.qty');
-          qty.value = item.qty === undefined ? 1 : item.qty;
-          qty.oninput = () => {
-            item.qty = qty.valueAsNumber || 0;
-            notice.textContent = '';
-            update();
-          };
-          const input = row.querySelector('.each'), unit = row.querySelector('select');
-          input.value = item.amount ?? '';
+          const input = row.querySelector('.weight'), unit = row.querySelector('select');
+          input.value = displayWeight(item.amount);
           unit.value = item.unit;
           input.oninput = () => {
             item.amount = input.value === '' ? null : input.valueAsNumber;
@@ -1489,6 +1508,10 @@
             update();
           };
           unit.onchange = () => {
+            if (item.amount>0) {
+              item.amount=convertWeight(item,unit.value);
+              input.value=displayWeight(item.amount);
+            }
             item.unit = unit.value;
             update();
           };
@@ -1501,12 +1524,9 @@
       }
       function addFood(name) {
         notice.textContent = '';
-        let index = items.findIndex(item => item.name === name);
-        if (index < 0) {
-          index = items.push(defaultItem(name)) - 1;
-          draw();
-        }
-        const field = rows.children[index].querySelector(name === 'Hard-boiled eggs' ? '.qty' : '.each');
+        items.push(defaultItem(name));
+        draw();
+        const field = rows.lastElementChild.querySelector('.weight');
         field.focus();
         field.select();
       };
@@ -1517,7 +1537,7 @@
           const amount = egg ? 50 : unit === 'oz'
             ? (serving ? Number((serving / gramsPerOz).toFixed(2)) : 1)
             : (serving || 100);
-          return {name, qty:1, amount, unit};
+          return {name, amount, unit};
       }
       function clear() {
         items = [];
@@ -1761,8 +1781,7 @@
             <div class="mealDetails" hidden>
             ${meal.items.map(item => {
               const [calories, protein] = totals([item]);
-              const amount = `${item.amount} ${item.unit}`;
-              const measure = (item.qty ?? 1) === 1 ? amount : `${item.qty} × ${amount}`;
+              const measure = `${displayWeight(totalWeight(item))} ${item.unit}`;
               return `<div class="mealRow">${itemLabel(item, measure)}
                 <div class="itemNutrition"><span>${calories} cal</span><span>${protein} protein</span></div></div>`;
             }).join('')}
@@ -1789,7 +1808,7 @@
             if ((items.length || el('mealName').value) && !confirm('Replace your current draft?')) return;
             editing = meal.id;
             editingRevision = meal.revision;
-            items = meal.items.map(item => ({...item}));
+            items = meal.items.map(weightOnly);
             el('mealName').value = meal.title;
             notice.textContent = '';
             draw();
@@ -1841,7 +1860,10 @@
             const items=s.entries[op.id].items;
             const i=items.findIndex(item=>item.uid===op.uid);
             if (i<0) return;
-            if (op.patch) Object.assign(items[i],op.patch);
+            if (op.patch) {
+              if (op.weightOnly) delete items[i].qty;
+              Object.assign(items[i],op.patch);
+            }
             else items.splice(i,1);
             if (!items.length) delete s.entries[op.id];
           }
@@ -1937,7 +1959,7 @@
         }
       }
       function add(title,items){
-        change({id:crypto.randomUUID(),add:{title,time:Date.now(),items:items.map(i=>({...i,uid:crypto.randomUUID()}))}});
+        change({id:crypto.randomUUID(),add:{title,time:Date.now(),items:items.map(i=>({...weightOnly(i),uid:crypto.randomUUID()}))}});
       }
       mealBuilder.foodPicker('day',name=>{
         add('',[mealBuilder.defaultItem(name)]);
@@ -1955,6 +1977,24 @@
         return c+' cal · '+p+' protein';
       };
       const blocks=()=>Object.entries(state.entries).sort((a,b)=>b[1].time-a[1].time);
+      const mini=$('dailyMini');
+      const fullRing=$('dayCal').closest('.goalRing');
+      const compact={};
+      for (const id of ['dayCal','dayPro']) {
+        const meter=document.createElement('div');
+        const svg=$(id).closest('.goalRing').querySelector('svg').cloneNode(true);
+        svg.querySelector('defs').remove();
+        meter.innerHTML='<div><strong></strong><small></small></div>';
+        meter.prepend(svg);
+        mini.append(meter);
+        compact[id]=meter;
+      }
+      function pinTotals(){
+        mini.classList.toggle('pinned',!$('dailyView').hidden && fullRing.getBoundingClientRect().top<=0);
+      }
+      window.addEventListener('scroll',pinTotals,{passive:true});
+      window.addEventListener('resize',pinTotals);
+      new ResizeObserver(pinTotals).observe(fullRing);
       const celebrated=new Set();
       function celebrate(ring,id){
         const marker=key+':celebrated:'+id;
@@ -2011,9 +2051,13 @@
           bar.setAttribute('aria-valuenow',Math.floor(percent));
           bar.setAttribute('aria-valuetext',total+unit+(goal?' of '+goal+unit:', no target'));
           bar.querySelector('b').textContent=goal?(percent===100?'✓ 100%':Math.floor(percent)+'%'):'—';
-          if (animate && goal && previous<goal && total>=goal) celebrate(bar,id);
+          const meter=compact[id];
+          meter.querySelector('strong').textContent=id==='dayCal'?c+' cal':p+' protein';
+          meter.querySelector('.goalArc').style.cssText=arc.style.cssText;
+          if (animate && goal && previous<goal && total>=goal) celebrate(mini.classList.contains('pinned')?meter.querySelector('svg'):bar,id);
           bar.nextElementSibling.textContent=!goal?'No target':total===goal?'Target reached':
             +Math.abs(total-goal).toFixed(1)+unit+(total>goal?' over':' left');
+          meter.querySelector('small').textContent=bar.nextElementSibling.textContent;
         }
         $('dayClear').disabled=!all.length;
       }
@@ -2032,24 +2076,24 @@
             const line=document.createElement('div');
             line.className='dayLine';
             line.innerHTML=mealBuilder.itemLabel(item,'')+
-              '<label>Qty<input type="number" inputmode="decimal" min="0" step="any"></label><label>Each<input type="number" inputmode="decimal" min="0" step="any"></label><label>Unit<select><option>g</option><option>oz</option></select></label><button>×</button>';
+              '<label>WEIGHT<input type="number" inputmode="decimal" min="0" step="any"></label><label class="unitBox">Unit<select><option>g</option><option>oz</option></select></label><button>×</button>';
             const base={id,uid:item.uid};
-            const [qty,amount]=line.querySelectorAll('input');
-            for(const [field,input] of [['qty',qty],['amount',amount]]){
-              input.value=item[field]??1;
-              input.oninput=()=>{
-                const v=input.valueAsNumber;
-                if(v>0 && v<=100000) { input.removeAttribute("aria-invalid"); change({...base,patch:{[field]:v}},false); }
-                else input.setAttribute('aria-invalid','true');
-              };
-              input.onblur=()=>{input.value=item[field]??1;input.removeAttribute('aria-invalid');};
-            }
+            const amount=line.querySelector('input');
+            amount.value=displayWeight(totalWeight(item));
+            amount.oninput=()=>{
+              const v=amount.valueAsNumber;
+              if(v>0 && v<=100000) {
+                amount.removeAttribute('aria-invalid');
+                change({...base,patch:{amount:v},weightOnly:true},false);
+              } else amount.setAttribute('aria-invalid','true');
+            };
+            amount.onblur=()=>{amount.value=displayWeight(totalWeight(item));amount.removeAttribute('aria-invalid');};
             const unit=line.querySelector('select');
             unit.value=item.unit;
             unit.onchange=()=>{
-              const value=+(item.amount*(unit.value==='g'?gramsPerOz:1/gramsPerOz)).toPrecision(7);
-              amount.value=value;
-              change({...base,patch:{unit:unit.value,amount:value}},false);
+              const value=convertWeight(item,unit.value);
+              amount.value=displayWeight(value);
+              change({...base,patch:{unit:unit.value,amount:value},weightOnly:true},false);
             };
             line.querySelector('button').setAttribute('aria-label','Remove '+item.name);
             line.querySelector('button').onclick=()=>change(base);
@@ -2060,7 +2104,7 @@
         update(animate);
       }
       function open(){
-        tick(); refreshMeals(); syncDay();
+        pinTotals(); tick(); refreshMeals(); syncDay();
       }
       window.addEventListener('online',open);
       window.addEventListener('pageshow',open);
@@ -2237,5 +2281,5 @@
 
     render();
   </script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d396354f4c29a9',t:'MTc5NzgyMTUwNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d396354f4c29a9',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
