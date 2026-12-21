@@ -522,7 +522,7 @@
     #dailyView .mealStats label { margin-top:14px; }
     #dailyView .mealStats div { min-width:0; }
     #dailyView button:disabled { opacity:.45; cursor:default; }
-    .dayAdd { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .dayAdd { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; width:min(100%,300px); margin-inline:auto; }
     .dayHead { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:24px; }
     .dayHead h2 { font:700 21px Syne,sans-serif; }
     #dayList .dayHead { margin:0 0 12px; overflow-wrap:anywhere; }
@@ -532,7 +532,6 @@
     .dayLine .mealItem { align-self:center; font-size:14px; overflow-wrap:anywhere; }
     #dailyView .dayLine small { display:block; margin-top:3px; }
     @media(max-width:720px) {
-      .dayAdd { grid-template-columns:1fr; }
       .dayLine { grid-template-columns:1fr 1.3fr 65px 40px; gap:6px; }
       .dayLine .mealItem { grid-column:1/-1; }
       #dailyView :is(input,select) { font-size:16px; padding:6px; }
@@ -676,7 +675,6 @@
         <p id="daySync" role="status"></p>
       </div>
       <div class="dayHead"><h2>Daily log</h2><button id="dayClear">Clear all</button></div>
-      <p>Resets at 2 am · Changes here leave saved meals intact.</p>
       <div id="dayList"></div>
     </section>
     <dialog id="foodDialog" aria-labelledby="foodTitle">
@@ -2173,5 +2171,5 @@
 
     render();
   </script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d36177b8980cc5',t:'MTc5NzgxOTM0NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d36177b8980cc5',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
