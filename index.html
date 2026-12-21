@@ -599,6 +599,7 @@
       .topbar #themes button { padding-inline:5px; }
       .nuBrand { font-size:16px; }
     }
+      #dailyView #refreshWidget { font-size:12px; margin-top:8px; color:var(--accent); }
   </style>
 </head>
 <body>
@@ -744,6 +745,7 @@
           <div id="savedPicker"><button id="dayMeal" type="button" aria-expanded="false" aria-controls="savedOptions">＋ Add saved meal</button><div id="savedOptions" hidden></div></div>
         </div>
         <p id="daySync" role="status"></p>
+        <button id="refreshWidget" type="button" hidden>↻ Refresh widget</button>
       </div>
       <div class="dayHead"><h2>Daily log</h2><button id="dayClear">Clear all</button></div>
       <div id="dayList"></div>
@@ -2259,6 +2261,24 @@
       setTimeout(sync, 0);
     }
     // Confirm on any device, then sign in where the preferred food list lives.
+    const widgetButton=document.getElementById('refreshWidget');
+    const iosDevice=/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+    const dailyStatus=document.getElementById('daySync');
+    function widgetReady(){
+      widgetButton.hidden=!iosDevice || !account;
+      widgetButton.disabled=dailyStatus.textContent!=='Synced';
+    }
+    new MutationObserver(widgetReady).observe(dailyStatus,{childList:true});
+    widgetButton.onclick=()=>{
+      if (account && dailyStatus.textContent==='Synced')
+        location.href='scriptable:///run/NuTrack?refresh=1';
+    };
+    function openDailyLink(){
+      if (new URLSearchParams(location.search).get('view')==='daily')
+        document.querySelector('[aria-controls="dailyView"]').click();
+    }
+    openDailyLink();
     const callback = new URLSearchParams(location.hash.slice(1));
     if (callback.has('access_token') || callback.has('error_description')) {
       history.replaceState(null, '', location.pathname + location.search);
@@ -2321,5 +2341,5 @@
 
     render();
   </script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d7ce4c8cb86492',t:'MTc5Nzg2NTc0NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d7ce4c8cb86492',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
