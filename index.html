@@ -452,31 +452,45 @@
     .mealActions { display:flex; gap:8px; margin-top:18px; }
     #mealView h2,#mealView h3 { font:700 20px Syne,system-ui; overflow-wrap:anywhere; }
     #mealView p { line-height:1.6; margin-top:10px; }
-    #savedMeals { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; margin-top:14px; align-items:start; }
-    .mealHeading { display:flex; align-items:center; gap:8px; overflow-wrap:anywhere; }
+    #savedMeals { display:grid; position:relative; grid-template-columns:minmax(0,1fr); gap:10px; margin-top:14px; align-items:start; }
+    #savedMeals .mealCard { padding:6px 12px; border-radius:12px; }
+    .mealHeading { display:flex; align-items:center; gap:6px; overflow-wrap:anywhere; }
+    #savedMeals h3 { flex:1; min-width:0; margin:0; }
     #savedMeals button.grip { background:transparent; border:0; flex:none; cursor:grab; color:var(--muted); }
     #savedMeals button.grip:hover { color:var(--accent); }
-    #savedMeals .moving { opacity:.55; outline:2px solid var(--accent); }
-    #savedMeals .before { box-shadow:0 -4px var(--accent); }
-    #savedMeals .after { box-shadow:0 4px var(--accent); }
-    #savedMeals .mealStats strong { font-size:21px; }
-    #savedMeals .mealStats div { padding:10px; }
+    #savedMeals .mealToggle { display:grid; grid-template-columns:1fr auto 18px; align-items:center; gap:16px; width:100%; text-align:left; background:transparent; border:0; padding:8px 4px; font:600 16px system-ui; }
+    .mealToggle::after { content:""; width:8px; height:8px; border:solid var(--muted); border-width:0 2px 2px 0; transform:rotate(45deg); margin-bottom:4px; }
+    .mealToggle[aria-expanded=true]::after { transform:rotate(225deg); margin:5px 0 0; }
+    .mealNumbers { display:flex; gap:14px; font:500 13px 'DM Mono',monospace; color:var(--cal); flex-wrap:wrap; }
+    .mealNumbers span+span { color:var(--green); }
+    .mealDetails { border-top:1px solid var(--border); padding:0 6px 10px; }
+    #savedMeals.sorting { user-select:none; cursor:grabbing; }
+    #savedMeals.sorting::before { content:""; position:absolute; inset:var(--slot) 0 auto; height:var(--slotHeight); border:2px dashed var(--accent); background:var(--accent-dim); border-radius:12px; box-sizing:border-box; }
+    #savedMeals .moving { position:relative; z-index:3; outline:2px solid var(--accent); box-shadow:0 14px 30px #0004; background:var(--surface2); }
+    #savedMeals .moving button.grip { cursor:grabbing; color:var(--accent); }
+    @media(prefers-reduced-motion:no-preference) { #savedMeals.sorting .mealCard:not(.moving) { transition:transform .15s ease; } }
+    @media(max-width:640px) {
+      #savedMeals .mealCard { padding:5px 7px; }
+      #savedMeals .mealToggle { grid-template-columns:minmax(0,1fr) 18px; gap:5px; }
+      .mealNumbers { grid-column:1; font-size:12px; gap:4px 12px; }
+      .mealToggle::after { grid-column:2; grid-row:1/3; }
+    }
     #savedMeals .mealRow { justify-content:space-between; font-size:13px; }
     #savedMeals .mealItem { overflow-wrap:anywhere; }
     #savedMeals .mealItem small { font-size:12px; }
     .itemNutrition { display:grid; gap:4px; text-align:right; font:12px 'DM Mono',monospace; color:var(--cal); }
     .itemNutrition span:last-child { color:var(--green); }
     @media(max-width:540px){ #mealRows .mealRow { flex-wrap:wrap; } #mealRows .mealItem { flex-basis:100%; } .portion { margin-left:31px; } .mealStats div { padding:10px; } }
-    #mealPicker,#dayPicker { position:relative; min-width:0; }
-    #dayFood { width:100%; text-align:left; }
-    #mealView #mealFood,#dailyView #dayFood { display:flex; align-items:center; justify-content:space-between; }
-    #mealFood::after,#dayFood::after { content:""; width:7px; height:7px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); margin:0 5px 4px; }
-    :is(#mealOptions,#dayOptions) { position:absolute; inset:calc(100% + 4px) 0 auto; z-index:4; background:var(--surface2); border:1px solid var(--border-bright); border-radius:10px; padding:5px; max-height:42vh; overflow:auto; box-shadow:0 10px 25px #0003; }
-    :is(#mealOptions,#dayOptions) h3 { padding:10px; color:var(--accent); font:500 13px 'DM Mono',monospace; }
-    :is(#mealOptions,#dayOptions) button { display:flex; align-items:center; gap:10px; text-align:left; width:100%; border:none; }
-    :is(#mealOptions,#dayOptions) button:is(:hover,:focus-visible) { background:var(--accent-dim); }
-    :is(#mealOptions,#dayOptions) .food-icon { width:22px; font-size:19px; }
-    :is(#mealOptions,#dayOptions) svg { width:21px; height:21px; }
+    #mealPicker,#dayPicker,#savedPicker { position:relative; min-width:0; }
+    #dayFood,#dayMeal { height:42px; width:100%; text-align:left; }
+    #mealView #mealFood,#dailyView #dayFood,#dailyView #dayMeal { display:flex; align-items:center; justify-content:space-between; }
+    #mealFood::after,#dayFood::after,#dayMeal::after { content:""; width:7px; height:7px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); margin:0 5px 4px; }
+    :is(#mealOptions,#dayOptions,#savedOptions) { position:absolute; inset:calc(100% + 4px) 0 auto; z-index:4; background:var(--surface2); border:1px solid var(--border-bright); border-radius:10px; padding:5px; max-height:42vh; overflow:auto; box-shadow:0 10px 25px #0003; }
+    :is(#mealOptions,#dayOptions,#savedOptions) h3 { padding:10px; color:var(--accent); font:500 13px 'DM Mono',monospace; }
+    :is(#mealOptions,#dayOptions,#savedOptions) button { display:flex; align-items:center; gap:10px; text-align:left; width:100%; border:none; }
+    :is(#mealOptions,#dayOptions,#savedOptions) button:is(:hover,:focus-visible) { background:var(--accent-dim); }
+    :is(#mealOptions,#dayOptions,#savedOptions) .food-icon { width:22px; font-size:19px; }
+    :is(#mealOptions,#dayOptions,#savedOptions) svg { width:21px; height:21px; }
     #mealRows .mealRow { flex-wrap:wrap; }
     #mealRows .portion { align-items:end; margin:0; max-width:100%; gap:6px; }
     #mealRows .portion label { margin:0; min-width:0; }
@@ -522,6 +536,8 @@
     #dailyView .mealStats label { margin-top:14px; }
     #dailyView .mealStats div { min-width:0; }
     #dailyView button:disabled { opacity:.45; cursor:default; }
+    #dailyView :is(#dayOptions,#savedOptions) button { border:0; padding:8px 10px; font:inherit; border-radius:8px; overflow-wrap:anywhere; }
+    #dailyView :is(#dayOptions,#savedOptions) button:focus-visible { outline:none; background:var(--accent-dim); }
     .dayAdd { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; width:min(100%,300px); margin-inline:auto; }
     .dayHead { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:24px; }
     .dayHead h2 { font:700 21px Syne,sans-serif; }
@@ -670,7 +686,7 @@
         </div>
         <div class="dayAdd">
           <div id="dayPicker"><button id="dayFood" aria-expanded="false" aria-controls="dayOptions">＋ Add food</button><div id="dayOptions" hidden></div></div>
-          <select id="dayMeal" aria-label="Add saved meal"></select>
+          <div id="savedPicker"><button id="dayMeal" type="button" aria-expanded="false" aria-controls="savedOptions">＋ Add saved meal</button><div id="savedOptions" hidden></div></div>
         </div>
         <p id="daySync" role="status"></p>
       </div>
@@ -1371,13 +1387,35 @@
       const rows = el('mealRows');
       const notice = el('mealNotice');
       let items = [], saved = [], editing = null, key;
-      function foodPicker(prefix,onChoose) {
-        const select=el(prefix+'Food');
+      function bindPicker(prefix,select) {
         const options = el(prefix+'Options');
         function toggleFoods(open) {
           options.hidden = !open;
           select.setAttribute('aria-expanded', String(open));
         }
+        select.onclick = () => toggleFoods(options.hidden);
+        el(prefix+'Picker').onkeydown = event => {
+          if (event.key === 'Escape') {
+            toggleFoods(false);
+            select.focus();
+          } else if (['ArrowDown','ArrowUp'].includes(event.key)) {
+            event.preventDefault();
+            toggleFoods(true);
+            const buttons = [...options.querySelectorAll('button')];
+            if (!buttons.length) return;
+            const i = buttons.indexOf(document.activeElement);
+            const step = event.key === 'ArrowDown' ? 1 : -1;
+            buttons[(i < 0 ? (step > 0 ? 0 : buttons.length-1) : (i+step+buttons.length)%buttons.length)].focus();
+          }
+        };
+        for (const type of ['click','focusin']) document.addEventListener(type,event => {
+          if (!el(prefix+'Picker').contains(event.target)) toggleFoods(false);
+        });
+        return toggleFoods;
+      }
+      function foodPicker(prefix,onChoose) {
+        const toggleFoods=bindPicker(prefix,el(prefix+'Food'));
+        const options=el(prefix+'Options');
         for (const node of picker.children) {
           if (node.matches('h2')) {
             const heading = document.createElement('h3');
@@ -1392,23 +1430,6 @@
             options.append(button);
           }
         }
-        select.onclick = () => toggleFoods(options.hidden);
-        el(prefix+'Picker').onkeydown = event => {
-          if (event.key === 'Escape') {
-            toggleFoods(false);
-            select.focus();
-          } else if (['ArrowDown','ArrowUp'].includes(event.key)) {
-            event.preventDefault();
-            toggleFoods(true);
-            const buttons = [...options.querySelectorAll('button')];
-            const i = buttons.indexOf(document.activeElement);
-            const step = event.key === 'ArrowDown' ? 1 : -1;
-            buttons[(i < 0 ? (step > 0 ? 0 : buttons.length-1) : (i+step+buttons.length)%buttons.length)].focus();
-          }
-        };
-        for (const type of ['click','focusin']) document.addEventListener(type,event => {
-          if (!el(prefix+'Picker').contains(event.target)) toggleFoods(false);
-        });
       }
       foodPicker('meal',name=>addFood(name));
       const gramsOf = item => (item.qty ?? 1) * item.amount * (item.unit === 'oz' ? gramsPerOz : 1);
@@ -1676,35 +1697,57 @@
         handle.onpointerdown = e => {
           if (!e.isPrimary || e.button!==0) return;
           const cards = Array.from(list.children), from = index();
-          let y=e.clientY, to=from, frame;
+          const start=card.getBoundingClientRect();
+          const offset=e.clientY-start.top;
+          const gap=parseFloat(getComputedStyle(list).rowGap);
+          const step=start.height+gap;
+          const positions=cards.map(c=>({top:c.offsetTop,height:c.offsetHeight}));
+          let y=e.clientY, to=from, frame, active=false;
           handle.setPointerCapture(e.pointerId);
-          card.classList.add('moving');
           function track(drop=false) {
-            if (!card.isConnected) return;
-            const speed = y<60 ? -10 : y>innerHeight-60 ? 10 : 0;
-            if (!drop && speed) window.scrollBy(0,speed);
-            cards[to].classList.remove('before','after');
+            if (!card.isConnected) return finish();
+            if (!active && Math.abs(y-e.clientY)<4) return;
+            active=true;
+            list.classList.add('sorting');
+            card.classList.add('moving');
+            if (!drop && (y<60 || y>innerHeight-60)) window.scrollBy(0,y<60?-10:10);
+            const local=y-list.getBoundingClientRect().top;
+            const top=Math.max(0,Math.min(local-offset,list.offsetHeight-start.height));
+            card.style.transform='translate(5px,'+(top-positions[from].top)+'px)';
             to=from;
-            cards.forEach((c,i)=>{
-              const r=c.getBoundingClientRect();
-              if (i<from && y<r.bottom-24) to=Math.min(i,to);
-              if (i>from && y>r.top+24) to=i;
+            positions.forEach((r,i)=>{
+              if (i<from && local<=r.top+r.height/2) to=Math.min(i,to);
+              if (i>from && local>=r.top+r.height/2) to=i;
             });
-            if (to!==from) cards[to].classList.add(to<from?'before':'after');
+            const slot=positions[to].top+(to>from?positions[to].height-start.height:0);
+            list.style.setProperty('--slot',slot+'px');
+            list.style.setProperty('--slotHeight',start.height+'px');
+            cards.forEach((c,i)=>{
+              if(i===from) return;
+              const shift=i>=to && i<from?step:i<=to && i>from?-step:0;
+              c.style.transform='translateY('+shift+'px)';
+            });
             if (!drop) frame=requestAnimationFrame(()=>track());
           }
-          handle.onpointermove = ev => { y=ev.clientY; };
-          handle.onlostpointercapture = handle.onpointerup = ev => {
+          function escape(ev){ if(ev.key==='Escape') finish(); }
+          function finish(ev){
             cancelAnimationFrame(frame);
-            if (ev.type==='pointerup') { y=ev.clientY; track(true); }
-            handle.onpointermove=handle.onpointerup=handle.onlostpointercapture=null;
+            const drop=ev?.type==='pointerup' && card.isConnected;
+            if(drop){ y=ev.clientY; track(true); }
+            document.removeEventListener('keydown',escape);
+            handle.onpointermove=handle.onpointerup=handle.onlostpointercapture=handle.onpointercancel=null;
+            if(handle.hasPointerCapture(e.pointerId)) handle.releasePointerCapture(e.pointerId);
+            list.classList.remove('sorting');
             card.classList.remove('moving');
-            cards[to].classList.remove('before','after');
-            if (ev.type==='pointerup') moveMeal(from,to);
-          };
-          frame=requestAnimationFrame(()=>track());
+            cards.forEach(c=>c.style.transform='');
+            if(drop && active) moveMeal(from,to);
+          }
+          document.addEventListener('keydown',escape);
+          handle.onpointermove=ev=>{ y=ev.clientY; if(!active) track(); };
+          handle.onlostpointercapture=handle.onpointercancel=handle.onpointerup=finish;
         };
       }
+      const expandedMeals=new Set();
       function showSaved() {
         if (!el('dailyView').hidden) daily.refreshMeals();
         const list = el('savedMeals');
@@ -1713,8 +1756,8 @@
           const card = document.createElement('article');
           card.className = 'mealCard';
           const [cal,pro] = totals(meal.items);
-          card.innerHTML = `<div class="mealHeading"><button type="button" class="grip" title="Drag or use up and down arrow keys"></button><h3></h3></div><div class="mealStats"><div><span>Total calories</span><strong>${cal}</strong></div>
-            <div><span>Protein</span><strong>${pro}</strong></div></div>
+          card.innerHTML = `<div class="mealHeading"><button type="button" class="grip" title="Drag or use up and down arrow keys"></button><h3><button type="button" class="mealToggle"><span></span><span class="mealNumbers"><span>${cal} cal</span><span>${pro} protein</span></span></button></h3></div>
+            <div class="mealDetails" hidden>
             ${meal.items.map(item => {
               const [calories, protein] = totals([item]);
               const amount = `${item.amount} ${item.unit}`;
@@ -1722,9 +1765,18 @@
               return `<div class="mealRow">${itemLabel(item, measure)}
                 <div class="itemNutrition"><span>${calories} cal</span><span>${protein} protein</span></div></div>`;
             }).join('')}
-            <div class="mealActions"><button>Edit</button><button>Delete</button></div>`;
-          card.querySelector('h3').textContent = meal.title;
-          const [handle,edit,remove] = card.querySelectorAll('button');
+            <div class="mealActions"><button>Edit</button><button>Delete</button></div></div>`;
+          const [handle,toggle,edit,remove] = card.querySelectorAll('button');
+          toggle.firstElementChild.textContent=meal.title;
+          const details=card.querySelector('.mealDetails');
+          function expand(open){
+            details.hidden=!open;
+            toggle.setAttribute('aria-expanded',String(open));
+            if(open) expandedMeals.add(meal.id);
+            else expandedMeals.delete(meal.id);
+          }
+          expand(expandedMeals.has(meal.id));
+          toggle.onclick=()=>expand(details.hidden);
           handle.hidden = saved.length<2;
           handle.setAttribute('aria-label','Reorder '+meal.title);
           bindHandle(handle,card);
@@ -1759,7 +1811,7 @@
         }
       };
       load(null);
-      return {load,syncMeals,foodPicker,orderedMeals,totals,defaultItem,itemLabel,getOrder:()=>mealOrder,setOrder(ids){
+      return {load,syncMeals,bindPicker,foodPicker,orderedMeals,totals,defaultItem,itemLabel,getOrder:()=>mealOrder,setOrder(ids){
         mealOrder=Array.isArray(ids)?ids:[];
         showSaved();
       }};
@@ -1859,11 +1911,25 @@
         } catch { status.textContent=storageOK?'On this device · Retrying sync…':'Could not save · Retrying…'; }
         finally { running=false; }
       }
+      const toggleMeals=mealBuilder.bindPicker('saved',meals);
       function refreshMeals(){
         const saved=mealBuilder.orderedMeals();
-        meals.replaceChildren(new Option(saved.length?'＋ Add saved meal':'No saved meals yet',''));
+        const options=$('savedOptions');
+        options.replaceChildren();
         meals.disabled=!saved.length;
-        for (const m of saved) meals.add(new Option(m.title,m.id));
+        meals.textContent=saved.length?'＋ Add saved meal':'No saved meals yet';
+        if (!saved.length) toggleMeals(false);
+        for (const meal of saved) {
+          const button=document.createElement('button');
+          button.type='button';
+          button.textContent=meal.title;
+          button.onclick=()=>{
+            toggleMeals(false);
+            add(meal.title,meal.items);
+            meals.focus({preventScroll:true});
+          };
+          options.append(button);
+        }
       }
       function add(title,items){
         change({id:crypto.randomUUID(),add:{title,time:Date.now(),items:items.map(i=>({...i,uid:crypto.randomUUID()}))}});
@@ -1872,11 +1938,6 @@
         add('',[mealBuilder.defaultItem(name)]);
         $('dayFood').focus({preventScroll:true});
       });
-      meals.onchange=()=>{
-        const m=mealBuilder.orderedMeals().find(m=>m.id===meals.value);
-        if(m) add(m.title,m.items);
-        meals.value='';
-      };
       $('dayClear').onclick=()=>{
         if (!tick() && confirm('Clear all foods and meals for this day? Your targets will stay.')) change({clear:true});
       };
@@ -2171,5 +2232,5 @@
 
     render();
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d36177b8980cc5',t:'MTc5NzgxOTM0NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d36177b8980cc5',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d36eb11bdb4e45',t:'MTc5NzgxOTg4Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d36eb11bdb4e45',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
