@@ -309,7 +309,7 @@
       .topbar #themes button::before { width:10px; height:10px; }
       #accountButton { padding:4px 8px; gap:5px; font-size:12px; }
     }
-    body:has(dialog[open]) { overflow:hidden; }
+    body:has(dialog:modal) { overflow:hidden; }
     #cloud, #foodDialog {
       margin:auto; width:min(400px, calc(100% - 28px)); max-height:90dvh;
       color:var(--text); background:linear-gradient(155deg,var(--accent-dim),transparent 42%),var(--surface);
@@ -2173,5 +2173,5 @@
 
     render();
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d338b0cad9dd5e',t:'MTc5NzgxNzY3NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d338b0cad9dd5e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
