@@ -603,6 +603,8 @@
   #mealRows .portion label:has(input[placeholder="0"]){width:100px}
     .dayLine:has(input[placeholder="0"]){grid-template-columns:minmax(0,1fr) 100px 100px 42px}
     @media(max-width:620px){.dayLine:has(input[placeholder="0"]){grid-template-columns:1fr 1fr 40px}.dayLine:has(input[placeholder="0"]) .mealItem{grid-column:1/-1}}
+      .mealItem div:has(.miscName) { min-width:0; flex:1; }
+    #dailyView .dayLine input.miscName,#mealRows input.miscName { width:100%; min-width:0; max-width:340px; font:16px system-ui; text-transform:none; }
   </style>
 </head>
 <body>
@@ -1457,7 +1459,14 @@
     const misc = 'Miscellaneous';
     const manual = i => i.name === misc;
     const validManual = i => [i.cal,i.pro].every(v=>Number.isFinite(v) && v>=0 && v<=100000);
+    const customName = item => typeof item.customName==='string' ? item.customName : '';
+    const displayName = item => manual(item) ? customName(item).trim() || misc : item.name;
     function manualFields(container,item,commit){
+      const name=document.createElement('input');
+      Object.assign(name,{type:'text',className:'miscName',maxLength:80,placeholder:misc,value:customName(item)});
+      name.setAttribute('aria-label','Food name (optional)');
+      name.oninput=()=>commit({customName:name.value});
+      container.querySelector('.mealItem div').firstChild.replaceWith(name);
       const box=container.querySelector('.portion') || container;
       box.querySelectorAll('label').forEach(l=>l.remove());
       for(const [key,title] of [['cal','Calories'],['pro','Protein (g)']]){
@@ -1477,7 +1486,7 @@
         box.insertBefore(label,box.querySelector('button'));
       }
     }
-    const weightOnly = item => manual(item)?{name:misc,cal:item.cal,pro:item.pro}:({name:item.name, amount:totalWeight(item), unit:item.unit});
+    const weightOnly = item => manual(item)?{name:misc,customName:customName(item),cal:item.cal,pro:item.pro}:({name:item.name, amount:totalWeight(item), unit:item.unit});
     const mealBuilder = (() => {
       const el = id => document.getElementById(id);
       const rows = el('mealRows');
@@ -1516,7 +1525,6 @@
         custom.type='button';
         custom.innerHTML='<span class="food-icon">✏️</span>Miscellaneous';
         custom.onclick=()=>{toggleFoods(false);onChoose(misc)};
-        options.append(custom);
         for (const node of picker.children) {
           if (node.matches('h2')) {
             const heading = document.createElement('h3');
@@ -1531,6 +1539,7 @@
             options.append(button);
           }
         }
+        options.append(custom);
       }
       foodPicker('meal',name=>addFood(name));
       const gramsOf = item => totalWeight(item) * (item.unit === 'oz' ? gramsPerOz : 1);
@@ -1561,7 +1570,7 @@
         });
       }
       function itemLabel(item, detail = '') {
-        const food = manual(item)?{name:misc,icon:"✏️"}:catalog.get(item.name);
+        const food = manual(item)?{name:displayName(item).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),icon:"✏️" }:catalog.get(item.name);
         return `<div class="mealItem"><span class="food-icon" aria-hidden="true">${food.icon}</span><div>${food.name}${food.label?.estimate?' ≈':''}<small>${detail}</small></div></div>`;
       }
       function draw() {
@@ -1867,7 +1876,7 @@
           toggle.firstElementChild.textContent=meal.title;
           const ingredients=document.createElement('small');
           ingredients.className='mealIngredients';
-          ingredients.textContent=meal.items.map(item=>item.name).join(' · ');
+          ingredients.textContent=meal.items.map(displayName).join(' · ');
           toggle.firstElementChild.append(ingredients);
           const details=card.querySelector('.mealDetails');
           function expand(open){
@@ -2408,5 +2417,5 @@
 
     render();
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d9357789514ce6',t:'MTc5Nzg4MDQ1Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d9357789514ce6',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d93ab4a8022958',t:'MTc5Nzg4MDY3MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d93ab4a8022958',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
